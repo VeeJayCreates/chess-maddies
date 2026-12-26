@@ -28,4 +28,5 @@ export const KEYS = {
   playerKey: 'player-key.v1',
   onlineRoom: 'online-room.v1',
   me: 'me.v1',
+  points: 'points.v1',
 } as const;

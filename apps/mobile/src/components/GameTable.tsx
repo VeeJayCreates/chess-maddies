@@ -1,12 +1,15 @@
 import { otherColor, type Color, type GameSnapshot, type MoveInput } from '@chess/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { MATE } from '../game/sounds';
+import { usePoints, type Earned } from '../points/PointsProvider';
 import { useGameSounds } from '../sound/use-game-sounds';
 import { useSettings } from '../storage/SettingsProvider';
 import { font, radius, space, ui } from '../theme/ui';
 import { Board } from './Board';
 import { boardAspect } from './Board3D';
 import type { BoardSize } from './board-geometry';
+import { MateShake } from './Mate';
 import { MOVES_HEIGHT, MoveList } from './MoveList';
 import { PieceArt } from './PieceArt';
 import { PlayerBar } from './PlayerBar';
@@ -29,6 +32,8 @@ interface Props {
   /** Text beside the name. "Check" takes its place when that king is attacked. */
   status(color: Color): string | undefined;
   result: { title: string; detail: string } | null;
+  /** What the finished game earned. Left out where games don't earn points. */
+  earned?: Earned | null;
   /** The button that starts another game, shown with the result. */
   again?: ReactNode;
   /** Extra <Banner>s, shown under the players. */
@@ -41,7 +46,7 @@ interface Props {
 const BAR = 56;
 const DOCK = 56;
 /** The result has to fit on the smallest phones too. */
-const EXTRA = 8;
+const EXTRA = 28;
 
 /** The layout every game mode shares: players, board, result, moves, then the mode's buttons. */
 export function GameTable(props: Props) {
@@ -49,6 +54,18 @@ export function GameTable(props: Props) {
   const { view, boardTheme, pieceTheme } = useSettings();
   const [area, setArea] = useState<{ width: number; height: number } | null>(null);
   useGameSounds(snapshot, props.player);
+
+  // Only a mate that happens here is a moment. Reopening a finished game just shows the position.
+  const wasOver = useRef(snapshot.result.over);
+  const [mated, setMated] = useState<{ square: string; won: boolean } | null>(null);
+  useEffect(() => {
+    const { result: r, checkSquare } = snapshot;
+    if (!r.over) setMated(null);
+    else if (!wasOver.current && r.reason === 'checkmate' && checkSquare) {
+      setMated({ square: checkSquare, won: props.player === null || r.winner === props.player });
+    }
+    wasOver.current = r.over;
+  }, [snapshot, props.player]);
 
   // The biggest board that still leaves room for everything around it.
   const aspect = view === '3d' ? boardAspect(size) : 1;
@@ -80,7 +97,9 @@ export function GameTable(props: Props) {
           <>
             <View style={styles.play}>
               {bar(otherColor(side))}
+              <MateShake on={mated !== null}>
               <Board
+                mated={mated}
                 width={boardWidth}
                 snapshot={snapshot}
                 side={side}
@@ -92,6 +111,7 @@ export function GameTable(props: Props) {
                 pieceTheme={pieceTheme}
                 {...(size ? { size } : {})}
               />
+              </MateShake>
               {bar(side)}
             </View>
             <View style={[styles.below, { width: column }]}>
@@ -99,7 +119,7 @@ export function GameTable(props: Props) {
               {/* The result is taller than the moves it covers, and grows upwards so the board stays put. */}
               <View style={{ height: MOVES_HEIGHT }}>
                 {result ? (
-                  <Result {...result} snapshot={snapshot} theme={pieceTheme.id}>{props.again}</Result>
+                  <Result {...result} earned={props.earned} snapshot={snapshot} theme={pieceTheme.id}>{props.again}</Result>
                 ) : (
                   <MoveList moves={snapshot.moves} />
                 )}
@@ -114,10 +134,13 @@ export function GameTable(props: Props) {
 }
 
 /** How the game ended, with the winning king. */
-function Result({ title, detail, snapshot, theme, children }: { title: string; detail: string; snapshot: GameSnapshot; theme: string; children: ReactNode }) {
+function Result({ title, detail, earned, snapshot, theme, children }: { title: string; detail: string; earned?: Earned | null | undefined; snapshot: GameSnapshot; theme: string; children: ReactNode }) {
+  const { total } = usePoints();
   const show = useRef(new Animated.Value(0)).current;
+  const byMate = snapshot.result.over && snapshot.result.reason === 'checkmate';
   useEffect(() => {
-    Animated.spring(show, { toValue: 1, delay: 300, speed: 9, bounciness: 9, useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.spring(show, { toValue: 1, delay: byMate ? MATE.resultMs : 300, speed: 9, bounciness: 9, useNativeDriver: Platform.OS !== 'web' }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
   const winner = snapshot.result.over ? snapshot.result.winner : null;
   return (
@@ -138,6 +161,12 @@ function Result({ title, detail, snapshot, theme, children }: { title: string; d
       <View style={{ flex: 1 }}>
         <Text style={styles.title} maxFontSizeMultiplier={1.2}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
+        {earned && (
+          <Text style={styles.detail} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={styles.earned}>{earned.points > 0 ? `+${earned.points} points` : earned.limited ? 'Daily limit' : 'No points'}</Text>
+            {` · ${total.toLocaleString()} total`}
+          </Text>
+        )}
       </View>
       {children}
     </Animated.View>
@@ -158,8 +187,9 @@ const styles = StyleSheet.create({
   below: { gap: space.s, marginTop: space.s },
   banner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: radius.s, backgroundColor: ui.raised, borderWidth: 1, borderColor: ui.shine },
   dock: { height: DOCK, flexDirection: 'row', borderRadius: radius.m, backgroundColor: ui.surface, borderWidth: 1, borderColor: ui.shine, paddingHorizontal: space.xs },
-  result: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 68, paddingLeft: space.s, paddingRight: space.m, borderRadius: radius.m, backgroundColor: '#2B4136', borderWidth: 1, borderColor: 'rgba(231,188,108,0.6)' },
+  result: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 68, paddingVertical: 4, paddingLeft: space.s, paddingRight: space.m, borderRadius: radius.m, backgroundColor: '#2B4136', borderWidth: 1, borderColor: 'rgba(231,188,108,0.6)' },
   kings: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -8 },
   title: { color: ui.accentLight, fontSize: 25, lineHeight: 30, fontFamily: font.display },
   detail: { fontSize: 14, lineHeight: 19 },
+  earned: { color: ui.accentLight, fontSize: 14, lineHeight: 19, fontFamily: font.bold },
 });

@@ -35,7 +35,7 @@ describe('Mini Chess in the app', () => {
     game.attach(new MiniEngine());
     game.playerMove({ from: 'b1', to: 'a3' });
     expect(game.getState().thinking).toBe(true);
-    game.undo();
+    game.restart();
     await new Promise((r) => setTimeout(r, 100));
     expect(game.getState()).toMatchObject({ thinking: false, snapshot: { moves: [], turn: 'w' }, engineError: null });
   });

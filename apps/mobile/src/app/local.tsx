@@ -72,19 +72,15 @@ function Play({ game }: { game: LocalGame }) {
           />
         }
       >
-        <ToolButton label="Undo" icon="undo" disabled={!state.canUndo} onPress={() => game.undo()} />
-        <ToolButton
-          label="Flip"
-          icon="flip"
-          disabled={autoRotate && !over}
-          onPress={() => setSide((s) => (s === 'w' ? 'b' : 'w'))}
-        />
         <ToolButton
           label="Rotate"
           icon="rotate"
           on={autoRotate}
           accessibilityLabel={`Turn the board after each move, ${autoRotate ? 'on' : 'off'}`}
-          onPress={() => game.setAutoRotate(!autoRotate)}
+          onPress={() => {
+            game.setAutoRotate(!autoRotate);
+            if (autoRotate) setSide('w');
+          }}
         />
         <ToolButton
           label="Draw"

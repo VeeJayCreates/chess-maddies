@@ -25,7 +25,9 @@
 
 ## Known limits
 
-- Two friends with several accounts could still fake ratings, and someone could use an engine.
+- Two friends with several accounts could still fake ratings and points, and someone could use an engine.
+- Someone with technical skill could send in made-up wins against the computer. A limit of 500 points a day
+  contains it. If it becomes a problem, rank by online points only.
 - Online games have no clock. A player who stays connected but doesn't move can stall for 24 hours.
 - Past games are listed but can't be replayed.
 - Difficulty names have not been compared with human ratings.

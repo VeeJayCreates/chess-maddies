@@ -3,7 +3,6 @@ import { StandardGame, type Color, type GameSnapshot, type MoveInput, type Saved
 export interface LocalGameState {
   snapshot: GameSnapshot;
   autoRotate: boolean;
-  canUndo: boolean;
 }
 
 export interface SavedLocalGame {
@@ -51,10 +50,6 @@ export class LocalGame {
     return this.changed(this.game.move(move) !== null);
   }
 
-  undo(): boolean {
-    return this.changed(this.game.undo() > 0);
-  }
-
   resign(loser: Color): boolean {
     return this.changed(this.game.resign(loser));
   }
@@ -85,7 +80,6 @@ export class LocalGame {
     return {
       snapshot: this.game.snapshot(),
       autoRotate: this.autoRotate,
-      canUndo: this.game.moveCount > 0,
     };
   }
 }

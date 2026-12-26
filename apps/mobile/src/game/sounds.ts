@@ -1,8 +1,11 @@
 import type { Color, GameSnapshot } from '@chess/core';
 
 export type SoundName =
-  | 'move' | 'opponent' | 'capture' | 'castle' | 'check' | 'promote' | 'illegal'
+  | 'move' | 'opponent' | 'capture' | 'castle' | 'check' | 'checkmate' | 'promote' | 'illegal'
   | 'lift' | 'tap' | 'start' | 'win' | 'lose' | 'draw';
+
+/** When things happen after checkmate, in milliseconds. The sound, the falling king and the vibration share it. */
+export const MATE = { fallsMs: 420, landsMs: 900, resultMs: 1900 } as const;
 
 type Position = Pick<GameSnapshot, 'moves' | 'result'>;
 
@@ -11,10 +14,11 @@ export function moveSound(before: Position, after: Position, player: Color | nul
   const added = after.moves.length - before.moves.length;
   if (added === 0) return null;
   if (after.moves.length === 0) return 'start';
-  // Taking moves back is a piece going down on the board too.
+  // The server refused a move, and the piece goes back.
   if (added < 0) return 'move';
   const { san, color } = after.moves.at(-1)!;
-  if (/[+#]$/.test(san)) return 'check';
+  if (san.endsWith('#')) return 'checkmate';
+  if (san.endsWith('+')) return 'check';
   if (san.includes('=')) return 'promote';
   if (san.startsWith('O-O')) return 'castle';
   if (san.includes('x')) return 'capture';

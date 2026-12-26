@@ -12,6 +12,7 @@ import { levelById } from '../engine/levels';
 import { ComputerGame, type SavedComputerGame } from '../game/computer-game';
 import { LocalGame, type SavedLocalGame } from '../game/local-game';
 import { MINI_RULES, STANDARD_RULES } from '../game/rules';
+import { usePoints } from '../points/PointsProvider';
 import { KEYS, load } from '../storage/storage';
 import { SCENE_ART } from '../theme/art';
 import { font, radius, space, ui } from '../theme/ui';
@@ -23,6 +24,7 @@ interface Unfinished {
 
 export default function Home() {
   const { me } = useAccount();
+  const { total } = usePoints();
   const { width, height } = useWindowDimensions();
   const [saved, setSaved] = useState<Unfinished | null>(null);
   const [miniWaiting, setMiniWaiting] = useState(false);
@@ -63,6 +65,12 @@ export default function Home() {
           <LinearGradient colors={['rgba(14,23,19,0)', 'rgba(14,23,19,0.55)', ui.bg]} locations={[0, 0.6, 1]} style={styles.fade} />
           <SafeAreaView edges={['top', 'left', 'right']} style={styles.top}>
             <Text style={styles.title} accessibilityRole="header">Chess</Text>
+            <Press accessibilityRole="button" accessibilityLabel={`${total} points. Leaderboard`} onPress={go('/leaderboard')} style={styles.round}>
+              <View style={[styles.roundIcon, styles.points]}>
+                <Icon name="star" size={18} color={ui.accent} />
+                <Text style={styles.total} maxFontSizeMultiplier={1.2}>{total.toLocaleString()}</Text>
+              </View>
+            </Press>
             <Press
               accessibilityRole="button"
               accessibilityLabel={me ? `Your account, ${me.username}, rating ${me.stats.standard.rating}` : 'Account'}
@@ -145,6 +153,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 44, lineHeight: 54, fontFamily: font.display },
   round: { borderRadius: 14 },
   roundIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(30,46,38,0.85)', borderWidth: 1, borderColor: ui.shine },
+  points: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: space.m },
+  total: { color: ui.accentLight, fontSize: 16, fontFamily: font.bold },
   actions: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space.l, gap: space.m, marginTop: -space.xl },
   lead: { borderRadius: radius.m, shadowColor: ui.accent, shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 4 } },
   leadFill: { flexDirection: 'row', alignItems: 'center', gap: space.m, borderRadius: radius.m, paddingHorizontal: space.l + 2, paddingVertical: space.l },

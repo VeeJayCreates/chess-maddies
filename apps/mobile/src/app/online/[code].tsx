@@ -1,6 +1,6 @@
 import { otherColor, parseRoomCode, RATED_MIN_PLIES, RATED_PAIR_LIMIT, type Color, type RoomView } from '@chess/core';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Share, StyleSheet } from 'react-native';
 import { Button, ToolButton } from '../../components/Button';
 import { ConfirmDialog, type Confirmation } from '../../components/ConfirmDialog';
@@ -11,6 +11,7 @@ import { resultText } from '../../game/result-text';
 import { SERVER_URL } from '../../online/config';
 import { OnlineGame } from '../../online/online-game';
 import { getPlayerKey } from '../../online/player-key';
+import { usePoints } from '../../points/PointsProvider';
 import { KEYS, store } from '../../storage/storage';
 import { font, ui } from '../../theme/ui';
 
@@ -41,7 +42,7 @@ const CLOSED = {
 function Room({ game, code }: { game: OnlineGame; code: string }) {
   const state = useSyncExternalStore(game.subscribe, game.getState, game.getState);
   const { room, snapshot, connection } = state;
-  const [flipped, setFlipped] = useState(false);
+  const { finishedOnlineGame } = usePoints();
   const [ask, setAsk] = useState<Confirmation | null>(null);
 
   useEffect(() => game.start(), [game]);
@@ -52,6 +53,14 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
   useEffect(() => {
     if (state.closed && state.closed !== 'replaced') void store(KEYS.onlineRoom, null);
   }, [state.closed]);
+
+  const points = room?.points ?? null;
+  const noted = useRef<number | null>(null);
+  useEffect(() => {
+    if (!room || points === null || noted.current === room.game) return;
+    noted.current = room.game;
+    finishedOnlineGame(`${code}-${room.game}`, points);
+  }, [room, points, code, finishedOnlineGame]);
 
   const toLobby = () => router.replace('/online');
 
@@ -76,7 +85,6 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
   const { you } = room;
   const them = otherColor(you);
   const over = snapshot.result.over;
-  const side = flipped ? them : you;
 
   const status = (color: Color) => {
     if (color === you) {
@@ -92,7 +100,7 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
       <Stack.Screen options={{ title: room.rated ? 'Rated game' : 'Online game' }} />
       <GameTable
         snapshot={snapshot}
-        side={side}
+        side={you}
         player={you}
         movable={game.isMyTurn() ? you : null}
         game={{
@@ -103,6 +111,7 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
         name={(color) => playerName(room, color === you)}
         status={status}
         result={withRating(resultText(snapshot.result, you), room)}
+        earned={points === null ? null : { points }}
         notice={<Notice game={game} />}
         again={
           <Button
@@ -110,14 +119,10 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
             label={room.rematch.you ? 'Offered' : room.rematch.opponent ? 'Accept' : 'Rematch'}
             accessibilityLabel={room.rematch.you ? 'Rematch offered' : room.rematch.opponent ? 'Accept rematch' : 'Rematch'}
             disabled={room.rematch.you || connection !== 'online'}
-            onPress={() => {
-              setFlipped(false);
-              game.rematch();
-            }}
+            onPress={game.rematch}
           />
         }
       >
-        <ToolButton label="Flip" icon="flip" onPress={() => setFlipped((f) => !f)} />
         <ToolButton
           label={room.drawOffer === 'you' ? 'Draw offered' : 'Offer draw'}
           icon="draw"

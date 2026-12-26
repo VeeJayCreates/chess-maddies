@@ -28,6 +28,7 @@ export default function MiniGameScreen() {
       engine={engine}
       level={miniLevelById(game.levelId)}
       opponent="Computer"
+      mode="mini"
       storageKey={KEYS.miniGame}
       size={SIZE}
     />

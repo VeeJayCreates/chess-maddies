@@ -10,6 +10,8 @@ import { ConfirmDialog, type Confirmation } from '../components/ConfirmDialog';
 import { Field } from '../components/Field';
 import { RatingChart } from '../components/RatingChart';
 import { SignInForm } from '../components/SignInForm';
+import { kept } from '../points/ledger';
+import { usePoints } from '../points/PointsProvider';
 import { resultText } from '../game/result-text';
 import { Card, Heading, Screen } from '../components/Screen';
 import { Text } from '../components/Text';
@@ -17,12 +19,13 @@ import { font, space, ui } from '../theme/ui';
 
 export default function AccountScreen() {
   const { status } = useAccount();
+  const { total } = usePoints();
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           {status === 'signed-out' && (
-            <SignInForm reason="An account gives you a rating, your game history and a place on the leaderboard. You don't need one to play the computer or a friend." />
+            <SignInForm reason={`${kept(total)}An account gives you a rating, your game history and a place on the leaderboard. You don't need one to play the computer or a friend.`} />
           )}
           {status === 'signed-in' && <Profile />}
         </ScrollView>
@@ -32,6 +35,7 @@ export default function AccountScreen() {
 }
 
 function Profile() {
+  const { total } = usePoints();
   const { me, api, setMe, signOut, refresh } = useAccount();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -111,7 +115,8 @@ function Profile() {
 
       <Card>
         <View style={styles.row}>
-          <Stat label="Rating" value={stats.rating} strong />
+          <Stat label="Points" value={total} strong />
+          <Stat label="Rating" value={stats.rating} />
           <Stat label="Won" value={stats.wins} />
           <Stat label="Lost" value={stats.losses} />
           <Stat label="Drawn" value={stats.draws} />

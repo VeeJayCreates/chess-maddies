@@ -10,6 +10,7 @@ import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
 import { AIM, makeProjection, nearestTarget, squareSpot, type Projection, type Target } from './board3d-geometry';
+import { MateEffect, useFall } from './Mate';
 import { PromotionPicker } from './PromotionPicker';
 import { Text } from './Text';
 import { squareLabel, useBoardPlay, type BoardProps } from './use-board-play';
@@ -194,9 +195,12 @@ export function Board3D(props: BoardProps) {
             theme={pieceTheme}
             drag={dragging === p.square ? drag : null}
             dropped={dropped}
+            fallen={props.mated?.square === p.square}
           />
         ))}
       </View>
+
+      {props.mated && <MateEffect at={spot(props.mated.square)} size={spot(props.mated.square).cell} won={props.mated.won} />}
 
       {/* Screen readers get one plain box for each square. */}
       {squares.map((square) => {
@@ -246,10 +250,13 @@ interface StandingPieceProps {
   dropped: React.RefObject<string | null>;
   /** Being captured: stays until the other piece arrives, then fades. */
   taken?: boolean;
+  /** A beaten king, knocked over. */
+  fallen?: boolean;
 }
 
 /** One piece and its shadow. It rises a little as it moves, and looks bigger as it comes nearer. */
-const StandingPiece = memo(function StandingPiece({ piece, view, side, size, theme, drag, dropped, taken }: StandingPieceProps) {
+const StandingPiece = memo(function StandingPiece({ piece, view, side, size, theme, drag, dropped, taken, fallen = false }: StandingPieceProps) {
+  const fall = useFall(fallen);
   const to = squareSpot(piece.square, side, size, view);
   const last = useRef({ square: piece.square, side, view });
   const from = useRef(to);
@@ -297,7 +304,7 @@ const StandingPiece = memo(function StandingPiece({ piece, view, side, size, the
 
   return (
     <>
-      <Animated.View style={{ position: 'absolute', left: to.x, top: to.y, zIndex: 0, opacity, transform: ground }}>
+      <Animated.View style={{ position: 'absolute', left: to.x, top: to.y, zIndex: 0, opacity: fallen ? 0 : opacity, transform: ground }}>
         <Animated.View style={{ transform: drag ? [{ translateX: drag.x }, { translateY: drag.y }] : [] }}>
           <Image source={SHADOW_ART[piece.type]} fadeDuration={0} style={{ position: 'absolute', left: -sw / 2, top: SHADOW.below * unit - sh, width: sw, height: sh }} />
         </Animated.View>
@@ -312,6 +319,8 @@ const StandingPiece = memo(function StandingPiece({ piece, view, side, size, the
                 { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -HELD * unit] }) },
                 { scale: between(near, 1) },
                 { scale: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) },
+                // Falls towards the middle of the board, so it never leaves the screen.
+                { rotate: fall.interpolate({ inputRange: [-1, 1], outputRange: to.x > view.toScreen(size.files / 2, 0).x ? ['84deg', '-84deg'] : ['-84deg', '84deg'] }) },
               ],
             }}
           >

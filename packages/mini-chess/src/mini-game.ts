@@ -74,17 +74,6 @@ export class MiniGame {
     return this.playUci(from + to + (promotion ?? ''));
   }
 
-  undo(count = 1): boolean {
-    if (count < 1 || count > this.played.length) return false;
-    this.declared = null;
-    for (let i = 0; i < count; i++) {
-      this.position.unmake();
-      this.played.pop();
-      this.keys.pop();
-    }
-    return true;
-  }
-
   resign(loser: Color): boolean {
     if (this.result().over) return false;
     this.declared = { winner: otherColor(loser), reason: 'resignation' };

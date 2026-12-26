@@ -144,17 +144,6 @@ export class StandardGame {
     return done;
   }
 
-  /** Takes back up to `count` half-moves. Also cancels a resignation or agreed draw. */
-  undo(count = 1): number {
-    let undone = 0;
-    while (undone < count && this.chess.undo()) {
-      this.played.pop();
-      undone++;
-    }
-    if (undone > 0) this.declared = null;
-    return undone;
-  }
-
   resign(loser: Color): boolean {
     if (this.result().over) return false;
     this.declared = { winner: otherColor(loser), reason: 'resignation' };

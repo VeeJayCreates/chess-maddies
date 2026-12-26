@@ -1,6 +1,6 @@
 import type { Color, GameSnapshot } from '@chess/core';
 import { useEffect, useRef } from 'react';
-import { moveSound, resultSound } from '../game/sounds';
+import { MATE, moveSound, resultSound } from '../game/sounds';
 import { feedback } from './feedback';
 
 /** Lets the last move be heard before the result. */
@@ -19,7 +19,7 @@ export function useGameSounds(snapshot: GameSnapshot, player: Color | null) {
     if (move) feedback(move);
     const result = resultSound(old, snapshot, player);
     if (!result) return;
-    const timer = setTimeout(() => feedback(result), RESULT_AFTER_MS);
+    const timer = setTimeout(() => feedback(result), move === 'checkmate' ? MATE.resultMs : RESULT_AFTER_MS);
     return () => clearTimeout(timer);
   }, [snapshot, player]);
 }

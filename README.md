@@ -113,7 +113,22 @@ Time limits are in `apps/server/wrangler.jsonc`: 2 hours for an unanswered invit
 a game with no moves, 1 hour after a game ends, and 2 minutes before you can claim the win against an
 opponent who left.
 
-## Accounts, ratings and leaderboards
+## Points, accounts and leaderboards
+
+Every finished game against the computer or online earns points, signed in or not
+(`packages/chess-core/src/points.ts`):
+
+| Game | Win | Draw |
+|---|---|---|
+| Computer | 10 for each level: 10 to 80, or 10 to 30 in Mini Chess | Half |
+| Online | 50 | 25 |
+
+Losses earn nothing and nothing is ever taken away. Two people sharing a phone don't earn points.
+
+A guest's points move into their account when they sign in. Computer games wait on the phone and the
+server replays each one before counting it. Online points are kept on the server for a year under a hash
+of the phone's player key. The server can't tell whether the computer really played its side, so computer
+games stop at 500 points a day.
 
 Accounts are optional. Someone signs in with a code sent by email, or with Google. In development the
 server prints codes in its log instead of sending them.
@@ -121,11 +136,11 @@ server prints codes in its log instead of sending them.
 A game is rated when the creator chose Rated and both players are signed in. The server calculates
 Elo from its own copy of the game: everyone starts at 1200, ratings move by up to 40 points a game for
 the first 30 games and up to 20 after that. To make cheating harder, games under 5 moves each don't
-count unless they end in checkmate, only 3 games a day count between the same two people, and the
-leaderboard needs 5 rated games against 2 different people. Two friends determined to fake results
-with several accounts still could. Games against the computer never count.
+count unless they end in checkmate, and only 3 games a day count between the same two people. Online
+points follow the same two rules. Two friends determined to fake results with several accounts still
+could. Games against the computer earn points but never change a rating.
 
-The leaderboard only shows people who joined it by choosing a city. That city is the only location
+The leaderboard ranks by points. It only shows people who joined it by choosing a city. That city is the only location
 stored. "Use my approximate location" rounds the position to about 10 km on the phone, and the server
 uses it once to suggest the nearest city. "Nearby" means your one-degree map square and the ones
 around it, roughly 110 to 220 km in each direction.

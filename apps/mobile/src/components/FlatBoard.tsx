@@ -5,6 +5,7 @@ import type { TrackedPiece } from '../game/track-pieces';
 import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
+import { MateEffect, useFall } from './Mate';
 import { PieceIcon } from './PieceIcon';
 import { PromotionPicker } from './PromotionPicker';
 import { Text } from './Text';
@@ -133,6 +134,7 @@ export function FlatBoard(props: BoardProps) {
           theme={pieceTheme}
           drag={dragging === p.square ? drag : null}
           dropped={dropped}
+          fallen={props.mated?.square === p.square}
         />
       ))}
 
@@ -159,6 +161,14 @@ export function FlatBoard(props: BoardProps) {
           );
         })}
       </View>
+
+      {props.mated && (
+        <MateEffect
+          at={{ x: (squareToCell(props.mated.square, side, size).col + 0.5) * cell, y: (squareToCell(props.mated.square, side, size).row + 0.5) * cell }}
+          size={cell}
+          won={props.mated.won}
+        />
+      )}
 
       <View
         testID="board-touch"
@@ -193,9 +203,11 @@ interface MovingPieceProps {
   theme: PieceTheme;
   drag: Animated.ValueXY | null;
   dropped: React.RefObject<string | null>;
+  fallen: boolean;
 }
 
-const MovingPiece = memo(function MovingPiece({ piece, cell, side, size, theme, drag, dropped }: MovingPieceProps) {
+const MovingPiece = memo(function MovingPiece({ piece, cell, side, size, theme, drag, dropped, fallen }: MovingPieceProps) {
+  const fall = useFall(fallen);
   const { col, row } = squareToCell(piece.square, side, size);
   const x = col * cell;
   const y = row * cell;
@@ -242,7 +254,9 @@ const MovingPiece = memo(function MovingPiece({ piece, cell, side, size, theme, 
           transform: drag ? [{ translateX: drag.x }, { translateY: drag.y }, { scale: 1.25 }] : [],
         }}
       >
-        <PieceIcon color={piece.color} type={piece.type} size={cell} theme={theme} />
+        <Animated.View style={{ transform: [{ rotate: fall.interpolate({ inputRange: [-1, 1], outputRange: ['-90deg', '90deg'] }) }] }}>
+          <PieceIcon color={piece.color} type={piece.type} size={cell} theme={theme} />
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

@@ -18,7 +18,6 @@ export interface Game {
   destinations(from: string): string[];
   needsPromotion(from: string, to: string): boolean;
   move(move: MoveInput): unknown;
-  undo(count: number): unknown;
   resign(loser: Color): boolean;
   result(): GameResult;
   snapshot(): GameSnapshot;
@@ -37,7 +36,8 @@ export interface ComputerGameState {
   levelId: number;
   thinking: boolean;
   engineError: string | null;
-  canUndo: boolean;
+  /** Choosing the other colour starts again, so it's only offered when no game would be lost. */
+  canSwitch: boolean;
 }
 
 export interface SavedComputerGame {
@@ -69,13 +69,17 @@ export class ComputerGame<Level extends { id: number }> {
 
   constructor(
     private readonly rules: Rules<Level>,
-    readonly playerColor: Color,
+    private color: Color,
     readonly levelId: number,
     game: Game = rules.create(),
     private readonly minReplyMs = 450,
   ) {
     this.game = game;
     this.state = this.build();
+  }
+
+  get playerColor(): Color {
+    return this.color;
   }
 
   static restore<L extends { id: number }>(rules: Rules<L>, saved: SavedComputerGame): ComputerGame<L> | null {
@@ -121,13 +125,11 @@ export class ComputerGame<Level extends { id: number }> {
     return true;
   }
 
-  /** Takes back to the player's previous turn, including the computer's reply. */
-  undo(): boolean {
-    const count = this.undoCount();
-    if (count === 0) return false;
-    this.stopEngine();
-    this.game.undo(count);
-    this.emit();
+  /** Starts a new game with the other colour. */
+  switchColor(): boolean {
+    if (!this.canSwitch()) return false;
+    this.color = otherColor(this.color);
+    this.restart();
     return true;
   }
 
@@ -153,9 +155,9 @@ export class ComputerGame<Level extends { id: number }> {
     return !this.game.result().over && this.game.turn === this.playerColor;
   }
 
-  private undoCount(): number {
-    const count = this.game.turn === this.playerColor ? 2 : 1;
-    return this.game.moveCount >= count ? count : 0;
+  private canSwitch() {
+    // As Black, the computer's first move doesn't count as having started.
+    return this.game.result().over || this.game.moveCount <= (this.color === 'w' ? 0 : 1);
   }
 
   private stopEngine() {
@@ -203,7 +205,7 @@ export class ComputerGame<Level extends { id: number }> {
       levelId: this.levelId,
       thinking: this.thinking,
       engineError: this.engineError,
-      canUndo: this.undoCount() > 0,
+      canSwitch: this.canSwitch(),
     };
   }
 

@@ -13,6 +13,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountProvider } from '../account/AccountProvider';
 import { Message } from '../components/Message';
+import { PointsProvider } from '../points/PointsProvider';
 import { prepareSounds } from '../sound/feedback';
 import { SettingsProvider } from '../storage/SettingsProvider';
 import { font, ui } from '../theme/ui';
@@ -45,6 +46,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SettingsProvider>
         <AccountProvider>
+        <PointsProvider>
         <StatusBar style="light" />
         <Stack
           screenOptions={{
@@ -72,6 +74,7 @@ export default function RootLayout() {
           <Stack.Screen name="licences" options={{ title: 'Licences' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>
+        </PointsProvider>
         </AccountProvider>
       </SettingsProvider>
     </SafeAreaProvider>

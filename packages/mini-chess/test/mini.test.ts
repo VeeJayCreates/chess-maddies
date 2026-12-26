@@ -85,12 +85,10 @@ describe('MiniGame', () => {
     const g = play('b2b3 a4b3 a2b3 a5a1');
     expect(g.snapshot().captured).toEqual({ w: ['p'], b: ['r', 'p'] });
   });
-  it('ends by repetition, and undo brings the game back', () => {
+  it('ends by repetition', () => {
     const g = play('b1a3 b5c3 a3b1 c3b5 b1a3 b5c3 a3b1 c3b5');
     expect(g.result()).toEqual({ over: true, winner: null, reason: 'threefold-repetition' });
     expect(g.move({ from: 'a2', to: 'a3' })).toBeNull();
-    g.undo(2);
-    expect(g.result().over).toBe(false);
   });
   it('saves and restores, and refuses damaged saves', () => {
     const g = play('b2b3 a4b3');

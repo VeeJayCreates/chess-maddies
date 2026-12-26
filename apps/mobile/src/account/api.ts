@@ -1,4 +1,4 @@
-import type { AccountError, City, GameRecord, LeaderboardEntry, LeaderboardScope, Me } from '@chess/core';
+import type { AccountError, City, ComputerGameRecord, GameRecord, LeaderboardEntry, LeaderboardScope, Me } from '@chess/core';
 
 export type ApiError = AccountError | 'offline';
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -29,6 +29,9 @@ export class AccountApi {
   cities = (text: string) => this.call<{ cities: City[] }>('GET', `/cities?q=${encodeURIComponent(text)}`);
   nearestCity = (lat: number, lon: number) => this.call<{ city: City }>('POST', '/cities/nearest', { lat, lon });
   setCity = (cityId: number) => this.call<Me>('PUT', '/me/city', { cityId });
+  /** Moves the points this phone earned online as a guest into the account. */
+  claimPoints = (key: string) => this.call<Me>('POST', '/me/claim', { key });
+  addComputerGame = (game: ComputerGameRecord) => this.call<{ points: number; me: Me }>('POST', '/me/computer-games', game);
   leaveLeaderboards = () => this.call<Me>('DELETE', '/me/city');
   leaderboard = (scope: LeaderboardScope) =>
     this.call<{ entries: LeaderboardEntry[] }>('GET', `/leaderboard?scope=${scope}`);

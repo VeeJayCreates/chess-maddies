@@ -7,8 +7,8 @@ export interface TrackedPiece extends Piece {
 
 /**
  * Carries piece identities from one position to the next so the board can slide pieces
- * instead of redrawing them. Works from positions alone, so moves, castling, captures,
- * promotions and takebacks are all covered without special cases.
+ * instead of redrawing them. Works from positions alone, so moves, castling, captures
+ * and promotions are all covered without special cases.
  */
 export function trackPieces(
   previous: readonly TrackedPiece[],
@@ -36,7 +36,7 @@ export function trackPieces(
     else promoted.push([square, piece]);
   }
   for (const [square, piece] of promoted) {
-    // A pawn that became a piece, or a piece that turned back into a pawn on undo.
+    // A pawn that became a piece, or the other way round if the server refused the move.
     const pawn = claim((p) => p.color === piece.color && (p.type === 'p' || piece.type === 'p'));
     result.push({ ...piece, square, id: pawn?.id ?? newId() });
   }

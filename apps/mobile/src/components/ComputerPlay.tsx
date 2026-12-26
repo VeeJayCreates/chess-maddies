@@ -1,8 +1,9 @@
-import { otherColor, type Color } from '@chess/core';
+import type { Color, ComputerMode } from '@chess/core';
 import { Stack } from 'expo-router';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComputerGame, Engine } from '../game/computer-game';
 import { resultText } from '../game/result-text';
+import { usePoints, type Earned } from '../points/PointsProvider';
 import { store } from '../storage/storage';
 import type { BoardSize } from './board-geometry';
 import { Button, ToolButton } from './Button';
@@ -17,14 +18,16 @@ interface Props<Level extends { id: number; name: string }> {
   /** What the opponent is called. */
   opponent: string;
   storageKey: string;
+  mode: ComputerMode;
   size?: BoardSize;
 }
 
 /** Playing the computer, whatever the kind of chess. */
 export function ComputerPlay<Level extends { id: number; name: string }>(props: Props<Level>) {
-  const { game, engine, level, opponent, storageKey, size } = props;
+  const { game, engine, level, opponent, storageKey, mode, size } = props;
   const state = useSyncExternalStore(game.subscribe, game.getState, game.getState);
-  const [flipped, setFlipped] = useState(false);
+  const { finishedComputerGame } = usePoints();
+  const [earned, setEarned] = useState<Earned | null>(null);
   const [ask, setAsk] = useState<Confirmation | null>(null);
   const { snapshot, playerColor } = state;
 
@@ -34,6 +37,16 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
   }, [game, snapshot, storageKey]);
 
   const over = snapshot.result.over;
+  // A finished game that was reopened has already been counted.
+  const counted = useRef(over);
+  useEffect(() => {
+    if (over && !counted.current) {
+      const moves = snapshot.moves.map((m) => m.uci);
+      setEarned(finishedComputerGame({ mode, level: level.id, you: playerColor, moves }, snapshot.result));
+    } else if (!over) setEarned(null);
+    counted.current = over;
+  }, [over, snapshot, mode, level.id, playerColor, finishedComputerGame]);
+
   const playersTurn = !over && snapshot.turn === playerColor;
 
   const status = (color: Color) => {
@@ -46,7 +59,7 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
       <Stack.Screen options={{ title: level.name }} />
       <GameTable
         snapshot={snapshot}
-        side={flipped ? otherColor(playerColor) : playerColor}
+        side={playerColor}
         player={playerColor}
         movable={playersTurn ? playerColor : null}
         game={{
@@ -58,6 +71,7 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
         status={status}
         {...(size ? { size } : {})}
         result={resultText(snapshot.result, playerColor)}
+        earned={earned}
         again={<Button kind="primary" label="Play again" onPress={() => game.restart()} />}
         notice={
           state.engineError && (
@@ -68,8 +82,13 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
           )
         }
       >
-        <ToolButton label="Undo" icon="undo" disabled={!state.canUndo} onPress={() => game.undo()} />
-        <ToolButton label="Flip" icon="flip" onPress={() => setFlipped((f) => !f)} />
+        <ToolButton
+          label={playerColor === 'w' ? 'Play Black' : 'Play White'}
+          icon="flip"
+          disabled={!state.canSwitch}
+          accessibilityLabel={`Start a new game as ${playerColor === 'w' ? 'Black' : 'White'}`}
+          onPress={() => game.switchColor()}
+        />
         <ToolButton
           label="Restart"
           icon="restart"

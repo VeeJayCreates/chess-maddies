@@ -18,6 +18,8 @@ export interface BoardProps {
   boardTheme: BoardTheme;
   pieceTheme: PieceTheme;
   size?: BoardSize;
+  /** The square of a king that has just been checkmated. */
+  mated?: { square: string; won: boolean } | null;
 }
 
 /** Choosing and moving pieces, whichever way the board is drawn. */

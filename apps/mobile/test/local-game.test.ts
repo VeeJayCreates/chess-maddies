@@ -21,16 +21,6 @@ describe('two players on one device', () => {
     expect(resultText(snap(g).result, null)).toEqual({ title: 'Black won', detail: 'by checkmate' });
     expect(play(g, 'a2a3')).toEqual([false]);
   });
-  it('undoes one move at a time, including out of checkmate', () => {
-    const g = new LocalGame();
-    expect(g.undo()).toBe(false);
-    play(g, 'f2f3 e7e5 g2g4 d8h4');
-    g.undo();
-    expect(snap(g)).toMatchObject({ turn: 'b', result: { over: false } });
-    g.undo();
-    expect(snap(g).turn).toBe('w');
-    expect(snap(g).moves).toHaveLength(2);
-  });
   it('supports resignation, an agreed draw and a restart', () => {
     const g = new LocalGame();
     play(g, 'e2e4');
@@ -58,7 +48,7 @@ describe('two players on one device', () => {
     play(g, 'e2e5 e2e4');
     expect(calls).toBe(1);
     off();
-    g.undo();
+    g.restart();
     expect(calls).toBe(1);
   });
 });

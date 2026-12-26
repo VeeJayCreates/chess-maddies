@@ -11,7 +11,7 @@ export default function MiniSetup() {
   return (
     <ComputerSetup
       levels={MINI_LEVELS}
-      defaultLevel={1}
+      mode="mini" defaultLevel={1}
       onStart={async (color, level) => {
         await store(KEYS.miniGame, new ComputerGame(MINI_RULES, color, level).save());
         router.replace('/mini/game');

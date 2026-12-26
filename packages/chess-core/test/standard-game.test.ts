@@ -164,17 +164,10 @@ describe('endings', () => {
   });
 });
 
-describe('undo, material and saving', () => {
-  it('undoes captures, castling and checkmate', () => {
-    const g = play(new StandardGame(), 'e2e4 d7d5 e4d5');
-    expect(g.snapshot().materialBalance).toBe(1);
-    expect(g.undo(2)).toBe(2);
-    expect(g.snapshot().captured).toEqual({ w: [], b: [] });
-    expect(g.uciMoves).toEqual(['e2e4']);
-    const mate = play(new StandardGame(), 'f2f3 e7e5 g2g4 d8h4');
-    mate.undo();
-    expect(ending(mate)).toBe(false);
-    expect(new StandardGame().undo()).toBe(0);
+describe('material and saving', () => {
+  it('counts captured material', () => {
+    const { materialBalance, captured } = play(new StandardGame(), 'e2e4 d7d5 e4d5').snapshot();
+    expect({ materialBalance, captured }).toEqual({ materialBalance: 1, captured: { w: ['p'], b: [] } });
   });
   it('round-trips through save and restore', () => {
     const g = play(new StandardGame(), 'e2e4 d7d5 e4d5 d8d5');

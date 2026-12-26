@@ -1,10 +1,4 @@
-import {
-  LISTED_MIN_GAMES,
-  LISTED_MIN_OPPONENTS,
-  type City,
-  type LeaderboardEntry,
-  type LeaderboardScope,
-} from '@chess/core';
+import { ONLINE_WIN_POINTS, type City, type LeaderboardEntry, type LeaderboardScope } from '@chess/core';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
@@ -17,14 +11,17 @@ import { Field } from '../components/Field';
 import { SignInForm } from '../components/SignInForm';
 import { Card, Heading, Screen } from '../components/Screen';
 import { Text } from '../components/Text';
+import { kept } from '../points/ledger';
+import { usePoints } from '../points/PointsProvider';
 import { font, radius, space, ui } from '../theme/ui';
 
 export default function LeaderboardScreen() {
   const { status, me } = useAccount();
+  const { total } = usePoints();
   const [moving, setMoving] = useState(false);
   let body = null;
   if (status === 'signed-out') {
-    body = <Page><SignInForm reason="Sign in to see the strongest players near you." /></Page>;
+    body = <Page><SignInForm reason={`${kept(total)}Sign in to see the top players near you.`} /></Page>;
   } else if (me && (!me.city || moving)) {
     body = <Page><ChooseCity onDone={() => setMoving(false)} /></Page>;
   } else if (me) body = <Ranking onMove={() => setMoving(true)} />;
@@ -85,7 +82,7 @@ function ChooseCity({ onDone }: { onDone(): void }) {
     <Card>
       <Heading>{me?.city ? 'Change your city' : 'Join the leaderboard'}</Heading>
       <Text style={styles.text}>
-        Other players will see your name, picture, rating and results. Your city isn&apos;t shown, but people on the
+        Other players will see your name, picture, points and rating. Your city isn&apos;t shown, but people on the
         Nearby list will know you&apos;re in their area. Only the city you choose is saved, never your position, and you
         can leave at any time.
       </Text>
@@ -165,7 +162,9 @@ function Ranking({ onMove }: { onMove(): void }) {
           {mine && <Text style={styles.text}>You are number {mine.rank} of {entries!.length}.</Text>}
           {entries && !mine && (
             <Text style={styles.text}>
-              You&apos;ll appear here after {LISTED_MIN_GAMES} rated games against at least {LISTED_MIN_OPPONENTS} different people.
+              {me!.points > 0
+                ? 'Only the top 500 are shown. Keep playing to join them.'
+                : `You'll appear here once you earn points. Beat the computer for up to 80, or a friend online for ${ONLINE_WIN_POINTS}.`}
             </Text>
           )}
           {entries?.length === 0 && <Text style={styles.text}>Nobody is listed here yet.</Text>}
@@ -186,15 +185,15 @@ function Row({ entry: e }: { entry: LeaderboardEntry }) {
     <View
       style={[styles.entry, e.you && { borderColor: ui.accent }]}
       accessible
-      accessibilityLabel={`Number ${e.rank}, ${e.name}${e.you ? ', you' : ''}, rating ${e.rating}, ${e.wins} won, ${e.losses} lost, ${e.draws} drawn`}
+      accessibilityLabel={`Number ${e.rank}, ${e.name}${e.you ? ', you' : ''}, ${e.points} points${e.rating === null ? '' : `, rating ${e.rating}`}`}
     >
       <Text style={styles.rank}>{e.rank}</Text>
       <Avatar id={e.avatar} size={36} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{e.name}</Text>
-        <Text style={styles.small}>{e.wins} won · {e.losses} lost · {e.draws} drawn</Text>
+        {e.rating !== null && <Text style={styles.small}>Rating {e.rating}</Text>}
       </View>
-      <Text style={styles.rating}>{e.rating}</Text>
+      <Text style={styles.points}>{e.points.toLocaleString()} <Text style={styles.small}>pts</Text></Text>
     </View>
   );
 }
@@ -208,5 +207,5 @@ const styles = StyleSheet.create({
   rank: { color: ui.muted, fontSize: 15, fontFamily: font.bold, minWidth: 30, textAlign: 'right' },
   name: { color: ui.text, fontSize: 16, fontFamily: font.bold },
   small: { color: ui.muted, fontSize: 12 },
-  rating: { color: ui.accent, fontSize: 18, fontFamily: font.bold },
+  points: { color: ui.accent, fontSize: 18, fontFamily: font.bold },
 });

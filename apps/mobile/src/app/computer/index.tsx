@@ -9,7 +9,7 @@ export default function StandardSetup() {
   return (
     <ComputerSetup
       levels={LEVELS}
-      defaultLevel={DEFAULT_LEVEL}
+      mode="standard" defaultLevel={DEFAULT_LEVEL}
       onStart={async (color, level) => {
         await store(KEYS.computerGame, new ComputerGame(STANDARD_RULES, color, level).save());
         router.replace('/computer/game');

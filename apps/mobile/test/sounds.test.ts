@@ -30,14 +30,14 @@ describe('sounds', () => {
 
   it('match how the game ended for whoever is listening', () => {
     const { before, after } = lastMove('f2f3 e7e5 g2g4 d8h4');
-    expect(moveSound(before, after, 'w')).toBe('check');
+    expect(moveSound(before, after, 'w')).toBe('checkmate');
     expect(resultSound(before, after, 'w')).toBe('lose');
     expect(resultSound(before, after, 'b')).toBe('win');
     expect(resultSound(before, after, null)).toBe('win');
     expect(resultSound(after, after, 'w')).toBeNull();
   });
 
-  it('cover undoing, restarting and nothing happening', () => {
+  it('cover a refused move, restarting and nothing happening', () => {
     const { before, after } = lastMove('e2e4 e7e5');
     expect(moveSound(after, before, 'w')).toBe('move');
     expect(moveSound(after, new StandardGame().snapshot(), 'w')).toBe('start');

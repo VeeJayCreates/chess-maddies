@@ -4,7 +4,6 @@ import { ui } from '../theme/ui';
 
 /** Drawn for this app on a 24-point grid. */
 const PATHS = {
-  undo: 'M9 14 4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',
   flip: 'M7 4v15 M3.5 7.5 7 4l3.5 3.5 M17 20V5 M13.5 16.5 17 20l3.5-3.5',
   restart: 'M20 12a8 8 0 1 1-2.6-5.9 M20 3.5V8h-4.5',
   flag: 'M5 21V4 M5 4.5c5-3 8 2.5 14 0v9c-6 2.5-9-3-14 0',
@@ -13,6 +12,7 @@ const PATHS = {
   settings: 'M4 7h9 M17 7h3 M15 4.5v5 M4 12h3 M11 12h9 M9 9.5v5 M4 17h9 M17 17h3 M15 14.5v5',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4.5 20.5c.8-3.8 3.8-5.5 7.5-5.5s6.7 1.7 7.5 5.5',
   trophy: 'M7.5 4h9v6a4.5 4.5 0 0 1-9 0V4Z M7.5 6H4.5c0 3 1 4.5 3.3 4.8 M16.5 6h3c0 3-1 4.5-3.3 4.8 M12 14.5V18 M8 20.5h8 M9.5 18h5',
+  star: 'm12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z',
   next: 'm9 5 7 7-7 7',
   play: 'M7.5 4.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2c-.7-.4-1.6.1-1.6.9Z',
   share: 'M12 15V3.5 M7.5 8 12 3.5 16.5 8 M5 12.5v6.5c0 .8.7 1.5 1.5 1.5h11c.8 0 1.5-.7 1.5-1.5v-6.5',
@@ -29,7 +29,7 @@ export type IconName = keyof typeof PATHS;
 export const Icon = memo(function Icon({ name, size = 22, color = ui.text }: { name: IconName; size?: number; color?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" pointerEvents="none">
-      <Path d={PATHS[name]} fill={name === 'play' ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={PATHS[name]} fill={name === 'play' || name === 'star' ? color : 'none'} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 });

@@ -58,6 +58,39 @@ def room(x, amount=0.16):
     return out
 
 
+def strike(hz, seconds=1.0):
+    """A bright metal bell, which cuts through where wood wouldn't."""
+    t = np.arange(int(RATE * seconds)) / RATE
+    parts = [(1, 1.0, 0.5), (2.0, 0.7, 0.36), (2.99, 0.5, 0.24), (4.17, 0.34, 0.15), (5.43, 0.22, 0.09), (6.8, 0.12, 0.05)]
+    return sum(a * np.exp(-t / d) * np.sin(2 * np.pi * hz * m * t) for m, a, d in parts) * np.minimum(1, t / 0.0012)
+
+
+def boom(hz=58, seconds=1.3):
+    """A deep drum. The overtones keep it audible on a phone's small speaker."""
+    t = np.arange(int(RATE * seconds)) / RATE
+    fall = hz * (1 + 1.6 * np.exp(-t / 0.035))
+    phase = 2 * np.pi * np.cumsum(fall) / RATE
+    skin = low_pass(rng.normal(size=len(t)), 1800) * np.exp(-t / 0.03) * 1.6
+    return (np.sin(phase) + 0.7 * np.sin(2 * phase) + 0.55 * np.sin(4 * phase) + 0.3 * np.sin(6 * phase)) * np.exp(-t / 0.34) + skin
+
+
+def brass(notes, seconds, swell=0.05):
+    """A held chord, like horns far across a hall."""
+    t = np.arange(int(RATE * seconds)) / RATE
+    total = np.zeros(len(t))
+    for hz in notes:
+        for detune in (-0.0025, 0, 0.0028):
+            for k in range(1, 9):
+                total += np.sin(2 * np.pi * hz * (1 + detune) * k * t + k) / k ** 1.25
+    return total / len(notes) * np.minimum(1, t / swell) * np.exp(-t / (seconds * 0.42))
+
+
+def dense(x, drive):
+    """Evens out the peaks, so it sounds louder without clipping."""
+    x = x / np.max(np.abs(x))
+    return np.tanh(x * drive) / np.tanh(drive)
+
+
 def tune(notes, seconds, loud=0.8):
     track = silence(seconds)
     for hz, at in notes:
@@ -81,7 +114,13 @@ save('move', room(knock()), 0.62)
 save('opponent', room(knock(weight=1.25, bright=0.7)), 0.56)
 save('capture', room(put(put(silence(0.34), knock(0.8, 1.7, 0.16), 0), knock(1.35, 1.0), 0.062)), 0.82)
 save('castle', room(put(put(silence(0.42), knock(1.2, 0.8), 0), knock(0.95, 1.05), 0.135)), 0.68)
-save('check', room(put(put(silence(0.95), knock(1.1, 1.3), 0), tune([(E * 2, 0), (B * 2, 0.09)], 0.85, 0.55), 0.03)), 0.66)
+check = put(put(silence(1.1), knock(1.2, 1.6), 0), strike(E * 2, 0.9) * 0.9, 0.0)
+save('check', dense(room(put(check, strike(B * 2, 0.9) * 1.1, 0.13)), 2.4), 0.94)
+# The drum lands with the mating move, and again when the king hits the board (MATE.landsMs in sounds.ts).
+mate = put(put(silence(3.0), knock(1.4, 1.6) * 1.1, 0), boom() * 1.3, 0.02)
+mate = put(put(mate, brass([D / 2, A / 2, D, F], 1.0) * 0.55, 0.04), strike(D * 2, 1.2) * 0.45, 0.04)
+mate = put(put(put(mate, knock(1.9, 0.9) * 1.6, 0.9), boom(49, 1.6) * 1.6, 0.9), brass([D / 2, A / 2, D, F * 2 ** (1 / 12), A], 2.05, 0.02) * 0.8, 0.92)
+save('checkmate', dense(room(mate, 0.3), 2.8), 0.98)
 save('promote', room(put(put(silence(1.3), knock(), 0), tune([(C * 2, 0), (E * 2, 0.08), (G * 2, 0.16), (C * 4, 0.24)], 1.2, 0.5), 0.05)), 0.66)
 save('illegal', room(low_pass(knock(1.7, 0.25), 700)), 0.42)
 save('lift', room(knock(0.35, 0.5, 0.08), 0.08), 0.14)

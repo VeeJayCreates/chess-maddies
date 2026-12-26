@@ -1,7 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
-import type { SoundName } from '../game/sounds';
+import { MATE, type SoundName } from '../game/sounds';
 
 const FILES: Record<SoundName, number> = {
   move: require('../../assets/sounds/move.wav'),
@@ -9,6 +9,7 @@ const FILES: Record<SoundName, number> = {
   capture: require('../../assets/sounds/capture.wav'),
   castle: require('../../assets/sounds/castle.wav'),
   check: require('../../assets/sounds/check.wav'),
+  checkmate: require('../../assets/sounds/checkmate.wav'),
   promote: require('../../assets/sounds/promote.wav'),
   illegal: require('../../assets/sounds/illegal.wav'),
   lift: require('../../assets/sounds/lift.wav'),
@@ -22,13 +23,26 @@ const FILES: Record<SoundName, number> = {
 const light = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 const medium = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 const heavy = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const FEEL: Partial<Record<SoundName, () => Promise<void>>> = {
   move: light,
   opponent: light,
   capture: medium,
   castle: medium,
   promote: medium,
-  check: heavy,
+  check: async () => {
+    await heavy();
+    await wait(130);
+    await heavy();
+  },
+  checkmate: async () => {
+    await heavy();
+    // The king hits the board.
+    await wait(MATE.landsMs);
+    await heavy();
+    await wait(90);
+    await heavy();
+  },
   lift: () => Haptics.selectionAsync(),
   tap: () => Haptics.selectionAsync(),
   illegal: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),

@@ -49,23 +49,24 @@ describe('game against the computer', () => {
     expect(game.getState().thinking).toBe(false);
     expect(game.getState().snapshot.moves.map((m) => m.san)).toEqual(['e4', 'e5']);
   });
-  it('moves first when the player is Black, and that move cannot be undone', async () => {
-    const { engine, game } = start('b');
+  it('moves first when the player is Black', () => {
+    const { engine } = start('b');
     expect(engine.asked).toBe(1);
-    await engine.reply('e2e4');
-    expect(game.getState().canUndo).toBe(false);
-    expect(game.undo()).toBe(false);
   });
-  it('undo removes both moves, or just the player move if the computer has not replied', async () => {
+  it('changes sides only when no game would be lost', async () => {
     const { engine, game } = start();
-    game.playerMove({ from: 'e2', to: 'e4' });
-    expect(game.undo()).toBe(true);
-    await tick();
-    expect(game.getState()).toMatchObject({ thinking: false, engineError: null });
-    game.playerMove({ from: 'd2', to: 'd4' });
-    await engine.reply('d7d5');
-    game.undo();
-    expect(game.getState().snapshot.moves).toEqual([]);
+    expect(game.switchColor()).toBe(true);
+    expect(game.getState()).toMatchObject({ playerColor: 'b', thinking: true });
+    await engine.reply('e2e4');
+    // The computer has moved but the player hasn't.
+    expect(game.getState().canSwitch).toBe(true);
+    game.playerMove({ from: 'e7', to: 'e5' });
+    expect(game.getState().canSwitch).toBe(false);
+    expect(game.switchColor()).toBe(false);
+    game.resign();
+    expect(game.switchColor()).toBe(true);
+    expect(game.getState()).toMatchObject({ playerColor: 'w', snapshot: { moves: [], result: { over: false } } });
+    expect(game.save().playerColor).toBe('w');
   });
   it('ignores a late reply after a restart', async () => {
     const { engine, game } = start();
@@ -109,11 +110,12 @@ describe('piece tracking for animation', () => {
   const run = (fen: string, uci: string) => {
     let id = 1;
     const game = new StandardGame(fen);
-    const before = trackPieces([], game.snapshot().pieces, () => id++);
+    const start = game.snapshot().pieces;
+    const before = trackPieces([], start, () => id++);
     game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] as 'q' | undefined });
     const after = trackPieces(before, game.snapshot().pieces, () => id++);
-    game.undo();
-    const undone = trackPieces(after, game.snapshot().pieces, () => id++);
+    // As when the server refuses a move and the piece goes back.
+    const undone = trackPieces(after, start, () => id++);
     return { before, after, undone, game };
   };
   const at = (l: TrackedPiece[], s: string) => l.find((p) => p.square === s);
@@ -129,11 +131,11 @@ describe('piece tracking for animation', () => {
     expect(at(undone, 'a7')).toEqual(at(before, 'a7'));
   });
   it('removes a captured piece and always matches the position', () => {
-    const { before, after, undone, game } = run('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'e4d5');
+    const { before, after, game } = run('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'e4d5');
     expect(at(after, 'd5')!.id).toBe(at(before, 'e4')!.id);
     expect(after).toHaveLength(3);
     const shown: Record<string, Piece> = {};
-    for (const p of undone) shown[p.square] = { color: p.color, type: p.type };
+    for (const p of after) shown[p.square] = { color: p.color, type: p.type };
     expect(shown).toEqual(game.snapshot().pieces);
   });
 });

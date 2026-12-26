@@ -34,6 +34,7 @@ function AgainstStockfish({ game }: { game: ComputerGame<EngineLevel> }) {
       engine={engine}
       level={levelById(game.levelId)}
       opponent="Stockfish"
+      mode="standard"
       storageKey={KEYS.computerGame}
     />
   );
