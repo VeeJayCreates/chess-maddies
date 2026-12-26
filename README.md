@@ -10,13 +10,14 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 | 3. Two players on one device | Done; not yet tried on a phone |
 | 4. Online play | Done locally; not yet deployed or tried between two phones |
 | 5. Accounts, ratings, leaderboard | Done locally; Google and email sign-in need your own keys |
-| 6. Mini Chess | Not started |
+| 6. Mini Chess | Done; not yet tried on a phone |
 | 7. Hardening and release | Not started |
 
 ## Layout
 
 - `packages/chess-core`: chess rules and game state, with no UI, plus the messages the app
   and server exchange. Both use it, so the server checks every move with the same rules.
+- `packages/mini-chess`: Mini Chess rules and its built-in opponent, separate from standard chess.
 - `apps/mobile`: the Expo app.
   - `src/app`: screens (Expo Router)
   - `src/engine`: Stockfish connection and difficulty levels
@@ -61,6 +62,16 @@ Checked on an Android 14 phone through Expo Go (26 December 2026):
 | Engine start | 2.4 to 2.7 s |
 | Casual replies | 119 to 179 ms (6 moves) |
 | Club player replies | 147 to 259 ms (12 moves, after the first) |
+
+## Mini Chess
+
+Gardner's 5 by 5 chess: normal pieces, single-step pawns, no castling or en passant. Stockfish can't
+play it, so the app has its own small opponent in plain TypeScript. It shares a thread with the
+screen, so it searches in short slices.
+
+The rules are tested against Fairy-Stockfish (the `ffish` package): every legal move, notation and
+result agreed through 400 random games. That package is GPL-3.0, only used in tests, and is not part
+of the app.
 
 ## How online play works
 

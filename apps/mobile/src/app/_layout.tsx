@@ -23,6 +23,8 @@ export default function RootLayout() {
           <Stack.Screen name="computer/index" options={{ title: 'Play the computer' }} />
           {/* Swiping back would fight with dragging pieces. */}
           <Stack.Screen name="computer/game" options={{ title: '', gestureEnabled: false }} />
+          <Stack.Screen name="mini/index" options={{ title: 'Mini Chess' }} />
+          <Stack.Screen name="mini/game" options={{ title: '', gestureEnabled: false }} />
           <Stack.Screen name="online/index" options={{ title: 'Play online' }} />
           <Stack.Screen name="online/[code]" options={{ title: 'Online game', gestureEnabled: false }} />
           <Stack.Screen name="join/[code]" options={{ title: 'Invitation' }} />

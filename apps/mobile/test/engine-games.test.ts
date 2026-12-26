@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { levelById } from '../src/engine/levels';
 import { UciEngine } from '../src/engine/uci-engine';
 import { ComputerGame } from '../src/game/computer-game';
+import { STANDARD_RULES } from '../src/game/rules';
 import { startShippedEngine } from './engine-page';
 
 const request = (game: StandardGame, level: number) => ({
@@ -38,7 +39,7 @@ describe('whole games with the shipped Stockfish', () => {
   }, 60_000);
 
   it('plays a whole game through the app controller', async () => {
-    const game = new ComputerGame('w', 2, undefined, 0);
+    const game = new ComputerGame(STANDARD_RULES, 'w', 2, undefined, 0);
     const detach = game.attach(engine);
     const settled = () =>
       new Promise<void>((resolve) => {

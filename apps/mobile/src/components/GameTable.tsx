@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSettings } from '../storage/SettingsProvider';
 import { radius, space, ui } from '../theme/ui';
 import { Board } from './Board';
+import type { BoardSize } from './board-geometry';
 import { MoveList } from './MoveList';
 import { PlayerBar } from './PlayerBar';
 
@@ -24,6 +25,7 @@ interface Props {
   result: { title: string; detail: string } | null;
   /** Extra <Banner>s, shown under the players. */
   notice?: ReactNode;
+  size?: BoardSize;
   /** How many rows of buttons are passed as children, so the board leaves room for them. */
   rows?: number;
   children: ReactNode;
@@ -77,6 +79,7 @@ export function GameTable(props: Props) {
               onMove={props.game.move}
               boardTheme={boardTheme}
               pieceTheme={pieceTheme}
+              {...(props.size ? { size: props.size } : {})}
             />
             {bar(side)}
             {result && (

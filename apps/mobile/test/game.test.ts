@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cellToSquare, squareToCell } from '../src/components/board-geometry';
 import { SearchCancelled } from '../src/engine/uci-engine';
 import { ComputerGame } from '../src/game/computer-game';
+import { STANDARD_RULES } from '../src/game/rules';
 import { trackPieces, type TrackedPiece } from '../src/game/track-pieces';
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -32,7 +33,7 @@ function fakeEngine() {
 }
 const start = (color: 'w' | 'b' = 'w') => {
   const engine = fakeEngine();
-  const game = new ComputerGame(color, 3, undefined, 0);
+  const game = new ComputerGame(STANDARD_RULES, color, 3, undefined, 0);
   game.attach(engine);
   return { engine, game };
 };
@@ -95,12 +96,12 @@ describe('game against the computer', () => {
   it('continues a saved game, asking the computer if it was its turn', () => {
     const { game } = start();
     game.playerMove({ from: 'e2', to: 'e4' });
-    const back = ComputerGame.restore(JSON.parse(JSON.stringify(game.save())))!;
+    const back = ComputerGame.restore(STANDARD_RULES, JSON.parse(JSON.stringify(game.save())))!;
     const engine = fakeEngine();
     back.attach(engine);
     expect(engine.asked).toBe(1);
     expect(back.getState().snapshot.moves).toHaveLength(1);
-    expect(ComputerGame.restore({} as never)).toBeNull();
+    expect(ComputerGame.restore(STANDARD_RULES, {} as never)).toBeNull();
   });
 });
 

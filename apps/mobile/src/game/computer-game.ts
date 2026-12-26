@@ -1,13 +1,35 @@
 import {
   otherColor,
-  StandardGame,
   type Color,
+  type GameResult,
   type GameSnapshot,
   type MoveInput,
   type SavedGame,
 } from '@chess/core';
-import { levelById } from '../engine/levels';
-import { SearchCancelled, type UciEngine } from '../engine/uci-engine';
+import { SearchCancelled } from '../engine/uci-engine';
+
+/** What a kind of chess must provide to be played against the computer. */
+export interface Game {
+  readonly initialFen: string;
+  readonly turn: Color;
+  readonly moveCount: number;
+  readonly uciMoves: string[];
+  legalUciMoves(): string[];
+  destinations(from: string): string[];
+  needsPromotion(from: string, to: string): boolean;
+  move(move: MoveInput): unknown;
+  undo(count: number): unknown;
+  resign(loser: Color): boolean;
+  result(): GameResult;
+  snapshot(): GameSnapshot;
+  save(): SavedGame;
+}
+
+export interface Rules<Level extends { id: number }> {
+  create(): Game;
+  restore(saved: SavedGame): Game | null;
+  level(id: number): Level;
+}
 
 export interface ComputerGameState {
   snapshot: GameSnapshot;
@@ -24,13 +46,21 @@ export interface SavedComputerGame {
   game: SavedGame;
 }
 
-type Engine = Pick<UciEngine, 'bestMove' | 'cancel'>;
+export interface Engine<Level> {
+  bestMove(request: {
+    startFen: string;
+    moves: string[];
+    legalMoves: string[];
+    level: Level;
+  }): Promise<string>;
+  cancel(): void;
+}
 
-/** A game against Stockfish. Holds the rules and turn-taking, with no UI in it. */
-export class ComputerGame {
-  private game: StandardGame;
+/** A game against the computer. Holds the rules and turn-taking, with no UI in it. */
+export class ComputerGame<Level extends { id: number }> {
+  private game: Game;
   private listeners = new Set<() => void>();
-  private engine: Engine | null = null;
+  private engine: Engine<Level> | null = null;
   private thinking = false;
   private engineError: string | null = null;
   /** Bumped whenever a pending engine reply should no longer count. */
@@ -38,19 +68,20 @@ export class ComputerGame {
   private state: ComputerGameState;
 
   constructor(
+    private readonly rules: Rules<Level>,
     readonly playerColor: Color,
     readonly levelId: number,
-    game: StandardGame = new StandardGame(),
+    game: Game = rules.create(),
     private readonly minReplyMs = 450,
   ) {
     this.game = game;
     this.state = this.build();
   }
 
-  static restore(saved: SavedComputerGame): ComputerGame | null {
-    const game = StandardGame.restore(saved?.game);
+  static restore<L extends { id: number }>(rules: Rules<L>, saved: SavedComputerGame): ComputerGame<L> | null {
+    const game = rules.restore(saved?.game);
     if (!game || (saved.playerColor !== 'w' && saved.playerColor !== 'b')) return null;
-    return new ComputerGame(saved.playerColor, levelById(saved.levelId).id, game);
+    return new ComputerGame(rules, saved.playerColor, rules.level(saved.levelId).id, game);
   }
 
   save(): SavedComputerGame {
@@ -65,7 +96,7 @@ export class ComputerGame {
   getState = () => this.state;
 
   /** Connects (or replaces) the engine and lets it move if it is its turn. */
-  attach(engine: Engine): () => void {
+  attach(engine: Engine<Level>): () => void {
     this.engine = engine;
     this.askEngine();
     return () => {
@@ -109,7 +140,7 @@ export class ComputerGame {
 
   restart(): void {
     this.stopEngine();
-    this.game = new StandardGame();
+    this.game = this.rules.create();
     this.emit();
     this.askEngine();
   }
@@ -147,7 +178,7 @@ export class ComputerGame {
           startFen: this.game.initialFen,
           moves: this.game.uciMoves,
           legalMoves: this.game.legalUciMoves(),
-          level: levelById(this.levelId),
+          level: this.rules.level(this.levelId),
         }),
         new Promise((r) => setTimeout(r, this.minReplyMs)),
       ]);
