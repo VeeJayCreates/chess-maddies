@@ -1,0 +1,10 @@
+# Third-party notices
+
+| Component | Licence | Source |
+|---|---|---|
+| Stockfish.js 19.0.2 (inside `apps/mobile/assets/engine/engine.html`) | GPL-3.0 | https://github.com/nmrugg/stockfish.js |
+| Piece artwork by Colin M.L. Burnett (Cburnett) | BSD (also offered under GFDL and GPL) | https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent |
+| chess.js | BSD-2-Clause | https://github.com/jhlywa/chess.js |
+
+Distributing the app means distributing Stockfish, so its licence text and matching source code must
+be offered to users. The app does not show these notices yet; that is required before release.
