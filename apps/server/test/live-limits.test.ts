@@ -37,12 +37,7 @@ describe('expiry, dead connections and restarts', () => {
 
   it('notices an opponent whose connection died without closing', async () => {
     const { white, black } = await server.pair();
-    // Black never pings, like a phone that lost signal. White does, and asks.
-    for (let i = 0; i < 4; i++) {
-      white.socket.send('ping');
-      await sleep(400);
-    }
-    white.send({ t: 'check' });
+    black.goSilent();
     await white.until((r) => r.opponent === 'away');
     await black.closed();
     expect(white.closeCode).toBeNull();
@@ -52,11 +47,41 @@ describe('expiry, dead connections and restarts', () => {
     const { code, keys, white, black } = await server.pair();
     white.move('e2e4');
     await black.until((r) => r.moves.length === 1);
-    await server.stop();
+    await server.halt();
     await server.start();
     const back = new TestClient(server.url, code, keys[1]);
     await back.until((r) => r.moves[0] === 'e2e4');
     back.move('c7c5');
     await back.until((r) => r.moves.length === 2);
+  }, 60_000);
+
+  it('hands a game over to a newer server running beside the old one', async () => {
+    const newer = new LiveServer({ STALE_MS: 1200 }, server);
+    await newer.start();
+    try {
+      const { code, keys, white, black } = await server.pair();
+      white.move('e2e4');
+      await black.until((r) => r.moves.length === 1);
+      const moved = new TestClient(newer.url, code, keys[1]);
+      await moved.until((r) => r.moves.length === 1);
+      moved.move('e7e5');
+      await moved.until((r) => r.moves.length === 2);
+      // The old server must not overwrite that, and must send its players over.
+      black.move('c7c5');
+      await white.closed();
+      expect(white.closeCode).toBe(CLOSE.stale);
+      const follows = new TestClient(newer.url, code, keys[0]);
+      await follows.until((r) => r.moves.join(' ') === 'e2e4 e7e5' && r.opponent === 'online');
+      // Someone who is only waiting finds out from the app's regular check.
+      const second = await server.pair();
+      const left = new TestClient(newer.url, second.code, second.keys[1]);
+      await left.until(() => true);
+      second.white.send({ t: 'check' });
+      await second.white.closed();
+      expect(second.white.closeCode).toBe(CLOSE.stale);
+      expect((await newer.post(`/rooms/${code}/join`, { key: newKey() })).status).toBe(409);
+    } finally {
+      await newer.stop();
+    }
   }, 60_000);
 });

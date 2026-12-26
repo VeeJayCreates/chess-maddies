@@ -23,6 +23,7 @@
 
 ## Known limits
 
+- Online play runs on one server, enough for roughly 500 games at once. More needs a shared message service.
 - Two friends with several accounts could still fake ratings, and someone could use an engine.
 - Online games have no clock. A player who stays connected but doesn't move can stall for 24 hours.
 - Past games are listed but can't be replayed.

@@ -10,10 +10,9 @@ const LONDON = 2643743;
 
 /** 600 players in Pune, one stronger in London, one stronger still in Pune who isn't ready to be listed. */
 const CROWD = `
-WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at)
-SELECT 'crowd' || i, 'Crowd' || i, 'n1', c.id, c.tile, c.country, 0 FROM n, cities c WHERE c.id = ${PUNE};
-INSERT INTO ratings (user_id, mode, rating, games, wins, opponents) SELECT id, 'standard', 1000 + CAST(substr(id, 6) AS INTEGER), 9, 5, 3 FROM users;
+SELECT 'crowd' || i, 'Crowd' || i, 'n1', c.id, c.tile, c.country, 0 FROM generate_series(1, 600) i, cities c WHERE c.id = ${PUNE};
+INSERT INTO ratings (user_id, mode, rating, games, wins, opponents) SELECT id, 'standard', 1000 + substr(id, 6)::int, 9, 5, 3 FROM users;
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at) SELECT 'far', 'Londoner', 'k0', id, tile, country, 0 FROM cities WHERE id = ${LONDON};
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at) SELECT 'new', 'TooNew', 'k0', id, tile, country, 0 FROM cities WHERE id = ${PUNE};
 INSERT INTO users (id, username, avatar, created_at) VALUES ('hidden', 'NotSharing', 'k0', 0);
@@ -46,8 +45,8 @@ describe('accounts, ratings and leaderboards', () => {
     server = new LiveServer({
       DEV_LOGIN: 1, GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret', GOOGLE_TOKEN_URL: `http://127.0.0.1:${port}/token`,
     });
-    await server.migrate(CROWD);
     await server.start();
+    await (await server.database()).query(CROWD);
     [ann, ben, cat] = [await server.signIn('ann@example.com'), await server.signIn('ben@example.com'), await server.signIn('cat@example.com')];
   }, 60_000);
   afterAll(async () => {

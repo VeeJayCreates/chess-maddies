@@ -1,21 +1,19 @@
 import { SOCKET_PROTOCOL, type ClientMessage, type RoomView, type ServerMessage, type SideChoice } from '@chess/core';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { buildServer } from '../scripts/build.mjs';
+import { startLocalDb, type LocalDb } from '../scripts/local-db.mjs';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const wrangler = join(dirname(createRequire(import.meta.url).resolve('wrangler/package.json')), 'bin/wrangler.js');
-const quiet = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' };
+const built = buildServer(mkdtempSync(join(tmpdir(), 'chess-server-')));
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const anyAddress = () => `10.${randomBytes(3).join('.')}`;
 export const newKey = () => randomBytes(16).toString('hex');
 
-const freePort = () =>
+export const freePort = () =>
   new Promise<number>((resolve) => {
     const s = createServer().listen(0, '127.0.0.1', () => {
       const { port } = s.address() as { port: number };
@@ -23,57 +21,55 @@ const freePort = () =>
     });
   });
 
-/** The real server under Cloudflare's local runtime, with short time limits. */
+/** The real server as its own program, with short time limits, on a real Postgres. */
 export class LiveServer {
   private process: ChildProcess | null = null;
-  private readonly data = mkdtempSync(join(tmpdir(), 'chess-server-'));
+  private db: LocalDb | null = null;
   url = '';
   log = '';
 
-  constructor(private readonly vars: Record<string, number | string> = {}) {}
+  constructor(
+    private readonly vars: Record<string, number | string> = {},
+    /** Share another server's database, as happens while a new version is released. */
+    private readonly beside?: LiveServer,
+  ) {}
 
-  /** Creates the database this server will use, optionally with extra rows. */
-  async migrate(extraSql?: string) {
-    await this.wrangler(['d1', 'migrations', 'apply', 'chess', '--local']);
-    if (!extraSql) return;
-    const file = join(this.data, 'extra.sql');
-    writeFileSync(file, extraSql);
-    await this.wrangler(['d1', 'execute', 'chess', '--local', '--file', file]);
-  }
-
-  private wrangler(args: string[]) {
-    const child = spawn(process.execPath, [wrangler, ...args, '--persist-to', this.data], { cwd: root, env: quiet });
-    let out = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (out += d));
-    return new Promise<void>((resolve, reject) => child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(out)))));
+  async database(): Promise<LocalDb> {
+    if (this.beside) return this.beside.database();
+    return (this.db ??= await startLocalDb({ port: await freePort() }));
   }
 
   async start() {
+    const db = await this.database();
     const port = await freePort();
     this.url = `http://127.0.0.1:${port}`;
-    const vars = Object.entries(this.vars).flatMap(([k, v]) => ['--var', `${k}:${v}`]);
-    const args = ['dev', '--ip', '127.0.0.1', '--port', `${port}`, '--inspector-port', '0', '--persist-to', this.data, '--show-interactive-dev-session=false', ...vars];
-    const child = spawn(process.execPath, [wrangler, ...args], { cwd: root, env: quiet });
+    const vars = Object.fromEntries(Object.entries(this.vars).map(([k, v]) => [k, String(v)]));
+    const child = spawn(process.execPath, ['--enable-source-maps', join(await built, 'server.mjs')], {
+      env: { ...process.env, NODE_ENV: 'test', DATABASE_POOL_MAX: '1', PORT: String(port), DATABASE_URL: db.url, ...vars },
+    });
     this.process = child;
     child.stdout.on('data', (d) => (this.log += d));
     child.stderr.on('data', (d) => (this.log += d));
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 300; i++) {
       if (child.exitCode !== null) break;
       if (await fetch(`${this.url}/j/ABC234`).then((r) => r.ok, () => false)) return;
-      await sleep(150);
+      await sleep(100);
     }
     throw new Error(`Server did not start:\n${this.log}`);
   }
 
-  async stop() {
+  /** Stops the program but keeps its database, so it can be started again. */
+  async halt() {
     const child = this.process;
     if (!child || child.exitCode !== null) return;
     const gone = new Promise((r) => child.once('exit', r));
-    // Wrangler runs the server as a child of its own, so end the whole tree.
-    if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-    else child.kill();
+    child.kill();
     await gone;
+  }
+
+  async stop() {
+    await this.halt();
+    await this.db?.stop();
   }
 
   post(path: string, body: unknown, token?: string) {
@@ -82,7 +78,7 @@ export class LiveServer {
 
   /** Each call comes from a new address unless given one, as the server limits requests by address. */
   call(method: string, path: string, token?: string, body?: unknown, ip = anyAddress()) {
-    const headers: Record<string, string> = { 'content-type': 'application/json', 'CF-Connecting-IP': ip };
+    const headers: Record<string, string> = { 'content-type': 'application/json', 'x-forwarded-for': `1.1.1.1, ${ip}` };
     if (token) headers.authorization = `Bearer ${token}`;
     return fetch(this.url + path, { method, headers, redirect: 'manual', ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   }
@@ -131,6 +127,7 @@ export class TestClient {
   rejections: string[] = [];
   closeCode: number | null = null;
   private changed = new Set<() => void>();
+  private readonly pings: ReturnType<typeof setInterval>;
 
   constructor(base: string, code: string, key: string) {
     this.socket = new WebSocket(`${base.replace('http', 'ws')}/rooms/${code}/socket`, [SOCKET_PROTOCOL, key]);
@@ -142,10 +139,17 @@ export class TestClient {
       else this.rejections.push(m.reason);
       this.changed.forEach((f) => f());
     };
+    this.pings = setInterval(() => this.socket.readyState === WebSocket.OPEN && this.socket.send('ping'), 300);
     this.socket.onclose = (e) => {
+      clearInterval(this.pings);
       this.closeCode ??= e.code;
       this.changed.forEach((f) => f());
     };
+  }
+
+  /** Stays connected but says nothing more, like a phone that lost signal. */
+  goSilent() {
+    clearInterval(this.pings);
   }
 
   send(m: ClientMessage) {

@@ -6,8 +6,8 @@
 
 **Playing offline** collects nothing. Games and settings stay on your phone.
 
-**Playing online without an account** sends your moves to our server. The room is deleted about an
-hour after the game ends, or after 24 hours without a move. We keep a finished game
+**Playing online without an account** sends your moves to our server. The room closes about an
+hour after the game ends, or after 24 hours without a move, and is deleted at our server's next clean-up. We keep a finished game
 only if your opponent has an account, and the record doesn't identify you.
 
 **If you create an account**, we store your email address or Google account id, the username and
@@ -18,8 +18,8 @@ username, picture and rating, and people using "Nearby" will know you are in the
 your approximate location, your phone rounds it to about 10 km and we use it once to suggest a city.
 We don't store it. You can leave the leaderboard at any time.
 
-**Who else handles data:** Cloudflare runs our server and sees your internet address. Resend sends sign-in
-emails. Google is involved if you sign in with it. We don't sell data or show ads.
+**Who else handles data:** Google Cloud runs our server and sees your internet address. Neon stores
+our database. Both are in Singapore. Brevo sends sign-in emails. Google also handles sign-in if you choose it. We don't sell data or show ads.
 
 **Deleting your account** in the app removes your account, rating and city at once. Finished games stay
 in our records without your name, because they also belong to your opponent.

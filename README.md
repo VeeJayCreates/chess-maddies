@@ -32,7 +32,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
   - `src/online`: connection to the server
   - `src/game`: game modes, and piece tracking for animation
   - `assets/engine/engine.html`: generated page holding Stockfish
-- `apps/server`: the online server, a Cloudflare Worker with one Durable Object per room.
+- `apps/server`: the online server, a Node program for Google Cloud Run with a Neon (Postgres) database.
 
 ## Running it
 
@@ -46,6 +46,8 @@ npm run mobile     # shows a QR code for a phone
 npm test
 npm run typecheck
 ```
+
+`npm run server` brings its own Postgres, kept in `apps/server/.data`, so there is nothing to install.
 
 In development the app looks for the server on the same computer, so a phone on the same Wi-Fi can
 play online with no setup. Real builds need its
@@ -84,10 +86,11 @@ Creating a room gives a six-character code. The first friend to join takes the o
 device has a random secret key that proves which seat is its own; the server keeps only a hash of it.
 
 The server owns the game. Clients send moves, the server checks them and sends the full game back to
-both players, so the two boards can't drift apart. If a connection drops, the app reconnects, resends
+both players, so the two boards can't drift apart. Every change is saved to the database before anyone
+sees it, so a restart or a new version doesn't lose games. If a connection drops, the app reconnects, resends
 any move that didn't arrive, and shows the current game.
 
-Time limits are in `apps/server/wrangler.jsonc`: 2 hours for an unanswered invitation, 24 hours for
+Time limits are in `apps/server/src/env.ts`: 2 hours for an unanswered invitation, 24 hours for
 a game with no moves, 1 hour after a game ends, and 2 minutes before you can claim the win against an
 opponent who left.
 

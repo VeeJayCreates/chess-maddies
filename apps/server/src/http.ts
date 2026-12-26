@@ -12,9 +12,11 @@ export const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { ...CORS, 'cache-control': 'no-store' } });
 export const fail = (error: JoinError | AccountError, status: number) => json({ error }, status);
 
+export const MAX_BODY = 1000;
+
 /** Reads a small JSON object, or returns null. */
 export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  if (Number(request.headers.get('content-length') ?? Infinity) > 1000) return null;
+  if (Number(request.headers.get('content-length') ?? Infinity) > MAX_BODY) return null;
   const body = await request.json().catch(() => null);
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
 }

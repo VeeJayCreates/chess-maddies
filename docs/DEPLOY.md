@@ -1,32 +1,34 @@
 # Setting up and deploying
 
-Nothing here has been run against a real Cloudflare account yet, only locally and as a dry run.
+The server runs on Google Cloud Run in Singapore, in the same Google project as Exampie, with its own
+Neon database. It has not been deployed yet.
 
 ## Server
 
-You need a Cloudflare account; the free plan is enough to start.
+1. In [Neon](https://console.neon.tech), create a **new project** called `chess`, region AWS Singapore.
+   Don't reuse Exampie's: a separate project has its own free allowance.
+2. Copy `apps/server/.env.example` to `apps/server/.env.production` and paste in the project's pooled
+   connection string as `DATABASE_URL`. Git ignores that file.
+3. `npm run deploy -w server` shows the plan and changes nothing.
+4. `npm run deploy -w server -- --apply` deploys and checks the live server. The tables and city list
+   are created the first time it starts.
 
-1. `cd apps/server`, then `npx wrangler login`.
-2. `npx wrangler d1 create chess`. Put the id it prints in `wrangler.jsonc`, replacing the zeros.
-3. `npm run migrate` creates the tables and the city list.
-4. `npm run deploy` prints the server's address.
-5. Open `<address>/config`. It lists which sign-in methods are on.
+Run step 4 again to release a new version or change a setting. Players in a game reconnect by
+themselves. To go back, choose the earlier revision in the Cloud Run console; database changes are not
+undone.
 
-Each sign-in method stays hidden in the app until its secrets are set, with
-`npx wrangler secret put NAME`:
-
-| Secret | Needed for | Meaning |
+| Setting | Needed for | Meaning |
 |---|---|---|
-| `RESEND_API_KEY` | Email codes | Key from resend.com, after verifying a domain you own |
-| `EMAIL_FROM` | Email codes | Sender, such as `Chess <codes@example.com>` |
-| `GOOGLE_CLIENT_ID` | Google | A "Web application" OAuth client |
-| `GOOGLE_CLIENT_SECRET` | Google | Its secret. The redirect address is `<address>/auth/google/callback` |
+| `DATABASE_URL` | Everything | Neon's pooled connection string |
+| `BREVO_API_KEY` | Email codes | A Brevo API key. Make one just for chess, so it can be cancelled alone |
+| `EMAIL_FROM` | Email codes | A sender verified in Brevo, such as `Chess <codes@example.com>` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in | A "Web application" OAuth client. Its redirect address is `<address>/auth/google/callback` |
 
-Never set `DEV_LOGIN` in production: it prints sign-in codes in the log. For local secrets use
-`apps/server/.dev.vars`, and don't commit it.
+A sign-in method stays hidden in the app until its settings are there. Time limits, such as how long an
+invitation lasts, are in `apps/server/src/env.ts` and can be overridden by variables of the same name.
+`DEV_LOGIN` prints sign-in codes in the log; the server refuses to start with it in production.
 
-Time limits are the `vars` in `wrangler.jsonc`. To undo a release, run `npx wrangler rollback`. It
-does not undo database migrations.
+**Keep it at one server.** Live games are held in its memory, so `--max-instances` must stay at 1.
 
 ## App
 
