@@ -125,6 +125,15 @@ describe('online play between separate clients', () => {
     await black.until((r) => r.moves.length === 1);
   });
 
+  it('slows down someone guessing room codes', async () => {
+    const guess = () => server.call('POST', '/rooms/ZZZZZZ/join', undefined, { key: newKey() }, '8.8.8.8');
+    const statuses = (await Promise.all(Array.from({ length: 300 }, guess))).map((r) => r.status);
+    // At least 60, even if the limit's one-minute window turns over half way.
+    expect(statuses.filter((s) => s === 429).length).toBeGreaterThanOrEqual(60);
+    expect(statuses.filter((s) => s === 404).length).toBeGreaterThanOrEqual(120);
+    expect((await server.post('/rooms/ZZZZZZ/join', { key: newKey() })).status).toBe(404);
+  });
+
   it('serves an invitation page and refuses anything else', async () => {
     const page = await fetch(`${server.url}/j/abc234`);
     expect(await page.text()).toContain('chess://join/ABC234');

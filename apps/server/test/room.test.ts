@@ -4,12 +4,12 @@ import { parseMessage } from '../src/messages';
 import { Room, type RoomData, type Seat } from '../src/room';
 
 const T = { waitingMs: 1000, idleMs: 5000, keepMs: 500, claimMs: 100 };
-const open = (side: 'w' | 'b' | 'random' = 'w', random = 0) => Room.create('ABC234', 'alice', side, 0, random, T);
+const open = (side: 'w' | 'b' | 'random' = 'w', random = 0) => Room.create('ABC234', 'alice', null, { side, rated: false }, 0, random, T);
 
 /** Alice (White) and Bob, both connected. */
 function started() {
   const room = open();
-  room.join('bob', 0);
+  room.join('bob', null, 0);
   room.setOnline(0, true, 0);
   room.setOnline(1, true, 0);
   return room;
@@ -34,15 +34,15 @@ describe('seats', () => {
   });
   it('seats one guest, refuses a third player, and lets both return', () => {
     const room = open();
-    expect(room.join('bob', 0)).toBe(1);
-    expect(room.join('carol', 0)).toBe('full');
-    expect(room.join('bob', 0)).toBe(1);
-    expect(room.join('alice', 0)).toBe(0);
+    expect(room.join('bob', null, 0)).toBe(1);
+    expect(room.join('carol', null, 0)).toBe('full');
+    expect(room.join('bob', null, 0)).toBe(1);
+    expect(room.join('alice', null, 0)).toBe(0);
     expect([room.view(0, 0).you, room.view(1, 0).you]).toEqual(['w', 'b']);
   });
   it('does not seat the creator twice', () => {
     const room = open();
-    expect(room.join('alice', 0)).toBe(0);
+    expect(room.join('alice', null, 0)).toBe(0);
     expect(room.view(0, 0).opponent).toBe('waiting');
   });
 });
@@ -148,13 +148,13 @@ describe('leaving and time limits', () => {
   });
   it('does not count time away before the friend joined', () => {
     const room = open();
-    room.join('bob', 900);
+    room.join('bob', null, 900);
     expect(act(room, 1, { t: 'claim' }, 950)).toEqual({ rejected: 'too-early' });
   });
   it('expires invitations, idle games and finished games on their own schedules', () => {
     const room = open();
     expect(room.expiresAt()).toBe(1000);
-    room.join('bob', 100);
+    room.join('bob', null, 100);
     expect(room.expiresAt()).toBe(5100);
     move(room, 0, 'e2e4', 200);
     expect(room.expiresAt()).toBe(5200);

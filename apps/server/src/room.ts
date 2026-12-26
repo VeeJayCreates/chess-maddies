@@ -4,14 +4,20 @@ import {
   StandardGame,
   type ClientMessage,
   type Color,
+  type PlayerCard,
   type RoomView,
   type SavedGame,
   type SideChoice,
 } from '@chess/core';
+import type { FinishedGame, RecordedGame } from './accounts/results';
 
 /** The creator sits in seat 0 and the guest in seat 1. Colours swap on a rematch; seats don't. */
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
+
+export interface Account extends PlayerCard {
+  id: string;
+}
 
 export interface Timeouts {
   /** How long an invitation stays open. */
@@ -29,6 +35,9 @@ export interface RoomData {
   createdAt: number;
   /** Hashes of the players' keys. The keys themselves are never stored. */
   players: [string, string | null];
+  accounts: [Account | null, Account | null];
+  /** What the creator asked for. It only counts if both players are signed in. */
+  rated: boolean;
   whiteSeat: Seat;
   gameNumber: number;
   game: SavedGame;
@@ -40,6 +49,9 @@ export interface RoomData {
   awaySince: [number | null, number | null];
   lastActivity: number;
   endedAt: number | null;
+  /** Finished games not yet in the database. */
+  outbox: FinishedGame[];
+  recorded: RecordedGame | null;
 }
 
 export type Outcome = 'changed' | 'ignored' | 'closed' | { rejected: string };
@@ -60,13 +72,24 @@ export class Room {
     this.game = game;
   }
 
-  static create(code: string, player: string, side: SideChoice, now: number, random: number, t: Timeouts) {
+  static create(
+    code: string,
+    player: string,
+    account: Account | null,
+    options: { side: SideChoice; rated: boolean },
+    now: number,
+    random: number,
+    t: Timeouts,
+  ) {
+    const { side, rated } = options;
     const color = side === 'random' ? (random < 0.5 ? 'w' : 'b') : side;
     return new Room(
       {
         code,
         createdAt: now,
         players: [player, null],
+        accounts: [account, null],
+        rated: rated && account !== null,
         whiteSeat: color === 'w' ? 0 : 1,
         gameNumber: 1,
         game: new StandardGame().save(),
@@ -76,6 +99,8 @@ export class Room {
         awaySince: [now, now],
         lastActivity: now,
         endedAt: null,
+        outbox: [],
+        recorded: null,
       },
       t,
     );
@@ -88,11 +113,12 @@ export class Room {
   }
 
   /** Takes the free seat. Someone already in the room keeps the seat they have. */
-  join(player: string, now: number): Seat | 'full' {
+  join(player: string, account: Account | null, now: number): Seat | 'full' {
     const seat = this.seatOf(player);
     if (seat !== null) return seat;
     if (this.data.players[1] !== null) return 'full';
     this.data.players[1] = player;
+    this.data.accounts[1] = account;
     this.startClocks(now);
     return 1;
   }
@@ -160,8 +186,23 @@ export class Room {
     if (this.game.result().over) {
       this.data.endedAt = now;
       this.data.drawOffer = null;
+      this.queueRecord(now);
     }
     return 'changed';
+  }
+
+  /** Notes that a game is safely in the database, and how it moved the ratings. */
+  recorded(id: string, result: RecordedGame) {
+    const d = this.data;
+    const game = d.outbox.find((g) => g.id === id);
+    d.outbox = d.outbox.filter((g) => g.id !== id);
+    if (!game) return;
+    for (const account of d.accounts) {
+      const change = account?.id === game.white ? result.white : account?.id === game.black ? result.black : null;
+      if (account && change) account.rating = change.after;
+    }
+    // A rematch may have started while this was being saved.
+    if (game.id === this.gameId()) d.recorded = result;
   }
 
   /** When the room should be thrown away if nothing else happens. */
@@ -177,6 +218,7 @@ export class Room {
     const them = other(seat);
     const since = d.awaySince[them];
     const playing = this.started && d.endedAt === null;
+    const [mine, theirs] = this.colorOf(seat) === 'w' ? [d.recorded?.white, d.recorded?.black] : [d.recorded?.black, d.recorded?.white];
     return {
       code: d.code,
       game: d.gameNumber,
@@ -188,7 +230,38 @@ export class Room {
       drawOffer: d.drawOffer === null ? null : d.drawOffer === seat ? 'you' : 'opponent',
       drawOffered: d.offeredAt[seat] === this.game.moveCount,
       rematch: { you: d.rematch[seat], opponent: d.rematch[them] },
+      players: { you: card(d.accounts[seat]), opponent: card(d.accounts[them]) },
+      rated: this.started ? this.isRated() : d.rated,
+      ratingChange: mine && theirs ? { you: mine, opponent: theirs } : null,
+      unrated: d.recorded?.unrated ?? null,
     };
+  }
+
+  private isRated() {
+    const [a, b] = this.data.accounts;
+    return this.data.rated && a !== null && b !== null && a.id !== b.id;
+  }
+
+  /** Codes are reused in time, so the room's birthday is part of the name. */
+  private gameId() {
+    return `${this.data.code}-${this.data.createdAt.toString(36)}-${this.data.gameNumber}`;
+  }
+
+  private queueRecord(now: number) {
+    const { accounts, whiteSeat } = this.data;
+    const result = this.game.result();
+    if (!result.over || (!accounts[0] && !accounts[1])) return;
+    this.data.outbox.push({
+      id: this.gameId(),
+      mode: 'standard',
+      white: accounts[whiteSeat]?.id ?? null,
+      black: accounts[other(whiteSeat)]?.id ?? null,
+      winner: result.winner,
+      reason: result.reason,
+      moves: this.game.uciMoves,
+      rated: this.isRated(),
+      endedAt: now,
+    });
   }
 
   private get started() {
@@ -218,7 +291,10 @@ export class Room {
       offeredAt: [-1, -1],
       rematch: [false, false],
       endedAt: null,
+      recorded: null,
     } satisfies Partial<RoomData>);
     this.startClocks(now);
   }
 }
+
+const card = (a: Account | null): PlayerCard | null => a && { name: a.name, avatar: a.avatar, rating: a.rating };

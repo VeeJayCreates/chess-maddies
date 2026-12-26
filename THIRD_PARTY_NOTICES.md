@@ -8,3 +8,9 @@
 
 Distributing the app means distributing Stockfish, so its licence text and matching source code must
 be offered to users. The app does not show these notices yet; that is required before release.
+
+## City names
+
+The city list in `apps/server/migrations/0002_cities.sql` comes from [GeoNames](https://www.geonames.org),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was reduced to places with
+at least 50,000 people, with positions rounded to two decimals.

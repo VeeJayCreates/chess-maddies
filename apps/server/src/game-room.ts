@@ -1,10 +1,13 @@
 import { CLOSE, SOCKET_PROTOCOL, type ServerMessage, type SideChoice } from '@chess/core';
 import { DurableObject } from 'cloudflare:workers';
+import { recordGame } from './accounts/results';
 import type { Env } from './env';
 import { parseMessage } from './messages';
-import { other, Room, type RoomData, type Seat } from './room';
+import { other, Room, type Account, type RoomData, type Seat } from './room';
 
 const ROOM = 'room';
+const RETRY_MS = 30_000;
+const GIVE_UP_MS = 24 * 60 * 60 * 1000;
 
 /**
  * One live room. Cloudflare runs each room in a single thread, so two moves or two joins can
@@ -13,6 +16,7 @@ const ROOM = 'room';
  */
 export class GameRoom extends DurableObject<Env> {
   private room: Room | null = null;
+  private recording = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -21,19 +25,19 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Returns false if the code is already in use. */
-  async create(code: string, player: string, side: SideChoice): Promise<boolean> {
+  async create(code: string, player: string, account: Account | null, side: SideChoice, rated: boolean): Promise<boolean> {
     if (this.load()) return false;
-    this.room = Room.create(code, player, side, Date.now(), Math.random(), this.timeouts());
+    this.room = Room.create(code, player, account, { side, rated }, Date.now(), Math.random(), this.timeouts());
     this.save();
     await this.ctx.storage.setAlarm(this.room.expiresAt());
     return true;
   }
 
-  join(player: string): 'ok' | 'full' | 'not-found' {
+  join(player: string, account: Account | null): 'ok' | 'full' | 'not-found' {
     const room = this.load();
     if (!room) return 'not-found';
     const isNew = room.seatOf(player) === null;
-    if (room.join(player, Date.now()) === 'full') return 'full';
+    if (room.join(player, account, Date.now()) === 'full') return 'full';
     if (isNew) {
       this.save();
       this.broadcast();
@@ -80,6 +84,7 @@ export class GameRoom extends DurableObject<Env> {
       // alarm deals with that when it fires. That saves a storage write on every move.
       if (room.data.endedAt !== null) await this.ctx.storage.setAlarm(room.expiresAt());
       this.broadcast();
+      await this.recordResults();
     } else if (typeof outcome === 'object') {
       send(ws, { t: 'rejected', reason: outcome.rejected });
       // Whatever the player thought was happening, show them what really is.
@@ -99,9 +104,31 @@ export class GameRoom extends DurableObject<Env> {
   override async alarm() {
     const room = this.load();
     if (!room) return;
+    await this.recordResults();
+    const now = Date.now();
     const at = room.expiresAt();
-    if (at > Date.now()) await this.ctx.storage.setAlarm(at);
+    if (room.data.outbox.length > 0 && now < at + GIVE_UP_MS) await this.ctx.storage.setAlarm(now + RETRY_MS);
+    else if (at > now) await this.ctx.storage.setAlarm(at);
     else await this.destroy();
+  }
+
+  /** Copies finished games to the database. If it can't be reached, the alarm tries again. */
+  private async recordResults() {
+    const room = this.load();
+    if (!room || this.recording) return;
+    this.recording = true;
+    try {
+      for (let game = room.data.outbox[0]; game; game = room.data.outbox[0]) {
+        room.recorded(game.id, await recordGame(this.env, game));
+        this.save();
+        this.broadcast();
+      }
+    } catch (e) {
+      console.error('Could not record a game, will retry:', e);
+      await this.ctx.storage.setAlarm(Date.now() + RETRY_MS);
+    } finally {
+      this.recording = false;
+    }
   }
 
   private disconnected(ws: WebSocket) {
