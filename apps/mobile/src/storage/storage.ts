@@ -20,4 +20,4 @@ export async function store(key: string, value: unknown): Promise<void> {
   }
 }
 
-export const KEYS = { settings: 'settings.v1', computerGame: 'computer-game.v1', localGame: 'local-game.v1' } as const;
+export const KEYS = { settings: 'settings.v1', computerGame: 'computer-game.v1', localGame: 'local-game.v1', playerKey: 'player-key.v1', onlineRoom: 'online-room.v1' } as const;

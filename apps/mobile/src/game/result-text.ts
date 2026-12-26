@@ -8,6 +8,7 @@ const REASONS: Record<EndReason, string> = {
   'threefold-repetition': 'the same position came up three times',
   'fifty-move-rule': '50 moves without a capture or pawn move',
   agreement: 'by agreement',
+  abandonment: 'a player left the game',
 };
 
 /** `player` is the person reading it, or null when both players share the screen. */

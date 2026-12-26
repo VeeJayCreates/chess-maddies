@@ -70,6 +70,7 @@ export default function Home() {
             label={saved ? 'New game against the computer' : 'Play the computer'}
             onPress={() => router.push('/computer')}
           />
+          <Button label="Play online with a friend" onPress={() => router.push('/online')} />
           <Button
             label={localWaiting ? 'Continue two-player game' : 'Two players on this device'}
             onPress={() => router.push('/local')}

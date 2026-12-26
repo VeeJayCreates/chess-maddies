@@ -22,6 +22,7 @@ interface Props {
   /** Text beside the name. "Check" takes its place when that king is attacked. */
   status(color: Color): string | undefined;
   result: { title: string; detail: string } | null;
+  /** Extra <Banner>s, shown under the players. */
   notice?: ReactNode;
   /** How many rows of buttons are passed as children, so the board leaves room for them. */
   rows?: number;
@@ -79,22 +80,26 @@ export function GameTable(props: Props) {
             />
             {bar(side)}
             {result && (
-              <View style={styles.banner} accessibilityLiveRegion="polite">
+              <Banner>
                 <Text style={styles.title}>{result.title}</Text>
                 <Text style={styles.detail}>{result.detail}</Text>
-              </View>
+              </Banner>
             )}
-            {notice ? (
-              <View style={styles.banner} accessibilityLiveRegion="polite">
-                {notice}
-              </View>
-            ) : null}
+            {notice}
             <MoveList moves={snapshot.moves} />
             {props.children}
           </View>
         )}
       </View>
     </SafeAreaView>
+  );
+}
+
+export function Banner({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.banner} accessibilityLiveRegion="polite">
+      {children}
+    </View>
   );
 }
 

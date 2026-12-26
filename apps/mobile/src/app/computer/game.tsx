@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Text } from 'react-native';
 import { Button } from '../../components/Button';
 import { ConfirmDialog, type Confirmation } from '../../components/ConfirmDialog';
-import { ButtonRow, GameTable } from '../../components/GameTable';
+import { Banner, ButtonRow, GameTable } from '../../components/GameTable';
 import { EngineProvider, useEngine } from '../../engine/EngineProvider';
 import { levelById } from '../../engine/levels';
 import { ComputerGame, type SavedComputerGame } from '../../game/computer-game';
@@ -68,10 +68,10 @@ function Play({ game }: { game: ComputerGame }) {
         result={resultText(snapshot.result, playerColor)}
         notice={
           state.engineError && (
-            <>
+            <Banner>
               <Text style={{ color: ui.text, fontSize: 14, flexShrink: 1 }}>{state.engineError}</Text>
               <Button label="Try again" onPress={() => game.retryEngine()} />
-            </>
+            </Banner>
           )
         }
       >
