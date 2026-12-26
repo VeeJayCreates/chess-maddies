@@ -182,6 +182,18 @@ describe('undo, material and saving', () => {
     const back = StandardGame.restore(JSON.parse(JSON.stringify(g.save())))!;
     expect(back.snapshot()).toEqual(g.snapshot());
   });
+  it('restores a game lost by abandonment', () => {
+    const g = play(new StandardGame(), 'e2e4');
+    expect(g.abandon('b')).toBe(true);
+    expect(StandardGame.restore(g.save())!.result()).toEqual({ over: true, winner: 'w', reason: 'abandonment' });
+  });
+  it('refuses saves that play on after the game ended', () => {
+    const mate = play(new StandardGame(), 'f2f3 e7e5 g2g4 d8h4').save();
+    expect(StandardGame.restore({ ...mate, moves: [...mate.moves, 'a2a3'] })).toBeNull();
+    const rep = play(new StandardGame(), 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8').save();
+    expect(StandardGame.restore(rep)).not.toBeNull();
+    expect(StandardGame.restore({ ...rep, moves: [...rep.moves, 'a2a3'] })).toBeNull();
+  });
   it('refuses damaged saves', () => {
     const ok = new StandardGame().save();
     for (const bad of [null, {}, 'x', { ...ok, moves: ['e2e5'] }, { ...ok, moves: [5] }, { ...ok, startFen: 'nope' }]) {

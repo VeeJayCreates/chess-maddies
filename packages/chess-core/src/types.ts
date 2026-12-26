@@ -21,7 +21,8 @@ export type EndReason =
   | 'insufficient-material'
   | 'threefold-repetition'
   | 'fifty-move-rule'
-  | 'agreement';
+  | 'agreement'
+  | 'abandonment';
 
 export type GameResult =
   | { over: false }
@@ -56,7 +57,7 @@ export interface SavedGame {
   startFen: string;
   moves: string[];
   /** Only set for endings the position alone can't show. */
-  declared: { winner: Color | null; reason: 'resignation' | 'agreement' } | null;
+  declared: { winner: Color | null; reason: 'resignation' | 'agreement' | 'abandonment' } | null;
 }
 
 export const otherColor = (c: Color): Color => (c === 'w' ? 'b' : 'w');

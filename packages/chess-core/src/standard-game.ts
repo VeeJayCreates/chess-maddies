@@ -53,13 +53,17 @@ export class StandardGame {
       const game = new StandardGame(saved.startFen);
       for (const uci of saved.moves) {
         const move = parseUci(uci);
-        if (!move || !game.move(move)) return null;
+        // Playing on after mate or stalemate needs no check here: there is no legal move to play.
+        if (!move || game.isDrawnByRule() || !game.apply(move)) return null;
       }
       const d = saved.declared;
       if (d) {
         if (d.reason === 'agreement' && d.winner === null) game.agreeDraw();
-        else if (d.reason === 'resignation' && (d.winner === 'w' || d.winner === 'b')) {
-          game.resign(otherColor(d.winner));
+        else if (d.reason !== 'agreement' && (d.winner === 'w' || d.winner === 'b')) {
+          const loser = otherColor(d.winner);
+          if (d.reason === 'resignation') game.resign(loser);
+          else if (d.reason === 'abandonment') game.abandon(loser);
+          else return null;
         } else return null;
       }
       return game;
@@ -121,7 +125,10 @@ export class StandardGame {
    * or if a pawn reaches the last rank with no promotion piece chosen.
    */
   move(input: MoveInput): PlayedMove | null {
-    if (this.result().over) return null;
+    return this.result().over ? null : this.apply(input);
+  }
+
+  private apply(input: MoveInput): PlayedMove | null {
     let done: PlayedMove;
     try {
       done = toPlayed(this.chess.move({ ...input }));
@@ -154,10 +161,22 @@ export class StandardGame {
     return true;
   }
 
+  /** Ends the game against a player who left and didn't come back. */
+  abandon(loser: Color): boolean {
+    if (this.result().over) return false;
+    this.declared = { winner: otherColor(loser), reason: 'abandonment' };
+    return true;
+  }
+
   agreeDraw(): boolean {
     if (this.result().over) return false;
     this.declared = { winner: null, reason: 'agreement' };
     return true;
+  }
+
+  private isDrawnByRule(): boolean {
+    const c = this.chess;
+    return c.isInsufficientMaterial() || c.isThreefoldRepetition() || c.isDrawByFiftyMoves();
   }
 
   result(): GameResult {
