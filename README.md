@@ -31,6 +31,8 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
   - `src/engine`: Stockfish connection and difficulty levels
   - `src/online`: connection to the server
   - `src/game`: game modes, and piece tracking for animation
+  - `src/sound`: sounds and vibration
+  - `art`: scripts that make the 3D pictures, icons and sounds
   - `assets/engine/engine.html`: generated page holding Stockfish
 - `apps/server`: the online server, a Cloudflare Worker with one Durable Object per room.
 
@@ -50,6 +52,26 @@ npm run typecheck
 In development the app looks for the server on the same computer, so a phone on the same Wi-Fi can
 play online with no setup. Real builds need its
 address; see [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## The 3D board and the sounds
+
+The board and pieces are real 3D models, rendered ahead of time into small pictures. The app stands
+those pictures on a tilted board using the same perspective, so it needs no 3D engine and stays quick
+on cheap phones. The camera can't be turned. Settings also has a flat board.
+
+Everything in `assets/3d` and `assets/sounds` can be made again. This needs Python 3.11 and takes
+about 25 minutes, and isn't part of building the app:
+
+```
+pip install "bpy==4.5.*" scipy scikit-image pillow --extra-index-url https://download.blender.org/pypi/
+cd apps/mobile
+python art/render.py
+python art/make-icons.py <the knight.png that render.py wrote>
+python art/make-sounds.py
+```
+
+`assets/3d/layout.json` tells the app where the squares are in the board pictures. `render.py` writes
+it, so change the camera there and not in the app.
 
 ## How the computer opponent works
 

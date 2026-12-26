@@ -28,6 +28,12 @@ const list = [
     source: 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard_transparent',
     text: `Copyright (c) Colin M.L. Burnett\n\n${BSD3}`,
   },
+  ...[['Figtree', 'figtree', 'https://github.com/erikdkennedy/figtree'], ['Gloock', 'gloock', 'https://github.com/duartp/gloock']].map(([name, id, source]) => ({
+    name: `${name} typeface`,
+    licence: 'SIL Open Font License 1.1',
+    source,
+    text: read(`@expo-google-fonts/${id}/LICENSE_FONT`),
+  })),
   { name: 'City names from GeoNames', licence: 'CC BY 4.0', source: 'https://www.geonames.org', text: 'City names and positions come from GeoNames, licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). The list was shortened and positions rounded.' },
 ];
 writeFileSync(

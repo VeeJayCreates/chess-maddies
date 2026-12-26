@@ -1,13 +1,20 @@
-import type { Color } from '@chess/core';
+import type { Color, PieceType } from '@chess/core';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { radius, space, ui } from '../theme/ui';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSettings } from '../storage/SettingsProvider';
+import { font, radius, space, ui } from '../theme/ui';
 import { Button } from './Button';
 import { ChoiceRow } from './ChoiceRow';
+import { PieceArt } from './PieceArt';
+import { Press } from './Press';
+import { Heading, Screen } from './Screen';
+import { SidePicture } from './SidePicture';
+import { Text } from './Text';
 
 type Side = Color | 'random';
 const SIDES: [Side, string][] = [['w', 'White'], ['random', 'Random'], ['b', 'Black']];
+/** Stronger levels get stronger pieces. */
+const RANKS: PieceType[] = ['p', 'n', 'b', 'r', 'q', 'k'];
 
 interface Props {
   levels: readonly { id: number; name: string; blurb: string }[];
@@ -19,48 +26,73 @@ interface Props {
 
 /** Choosing a level and a side before playing the computer. */
 export function ComputerSetup({ levels, defaultLevel, onStart, children }: Props) {
+  const { pieceTheme } = useSettings();
   const [level, setLevel] = useState(defaultLevel);
   const [side, setSide] = useState<Side>('w');
   const start = () => onStart(side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side, level);
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.page}>
         {children}
-        <Text style={styles.heading} accessibilityRole="header">Difficulty</Text>
+        <Heading>Your side</Heading>
+        <ChoiceRow<Side>
+          choices={SIDES}
+          value={side}
+          onChange={setSide}
+          label="Your side"
+          picture={(id) => <SidePicture side={id} />}
+        />
+        <Heading>Opponent</Heading>
         <View style={styles.list} accessibilityRole="radiogroup">
-          {levels.map((l) => (
-            <Pressable
-              key={l.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: l.id === level }}
-              accessibilityLabel={`${l.name}. ${l.blurb}`}
-              onPress={() => setLevel(l.id)}
-              style={[styles.level, l.id === level && styles.chosen]}
-            >
-              <Text style={styles.name}>{l.name}</Text>
-              <Text style={styles.blurb}>{l.blurb}</Text>
-            </Pressable>
-          ))}
+          {levels.map((l, i) => {
+            const chosen = l.id === level;
+            return (
+              <Press
+                key={l.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chosen }}
+                accessibilityLabel={`${l.name}. ${l.blurb}`}
+                onPress={() => setLevel(l.id)}
+                style={[styles.level, chosen && styles.chosen]}
+              >
+                <View style={styles.inside}>
+                  <View style={styles.piece}>
+                    <PieceArt color="b" type={RANKS[Math.round((i / (levels.length - 1)) * (RANKS.length - 1))]!} size={44} theme={pieceTheme.id} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.name, chosen && { color: ui.accentLight }]}>{l.name}</Text>
+                    <Text style={styles.blurb}>{l.blurb}</Text>
+                  </View>
+                  <View style={styles.meter}>
+                    {levels.map((m, j) => (
+                      <View key={m.id} style={[styles.bar, { height: 6 + (j * 16) / levels.length }, j <= i && { backgroundColor: ui.accent }]} />
+                    ))}
+                  </View>
+                </View>
+              </Press>
+            );
+          })}
         </View>
-        <Text style={styles.heading} accessibilityRole="header">Your side</Text>
-        <ChoiceRow<Side> choices={SIDES} value={side} onChange={setSide} label="Your side" />
       </ScrollView>
       <View style={styles.footer}>
-        <Button kind="primary" label="Start game" onPress={start} />
+        <Button kind="primary" icon="play" label="Start game" onPress={start} />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const column = { width: '100%', maxWidth: 520, alignSelf: 'center' } as const;
 const styles = StyleSheet.create({
   page: { ...column, padding: space.l, gap: space.m },
-  heading: { color: ui.text, fontSize: 18, fontWeight: '700' },
-  list: { gap: space.xs },
-  level: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 48, paddingHorizontal: space.m, borderRadius: radius.s, backgroundColor: ui.surface, borderWidth: 1.5, borderColor: 'transparent' },
+  list: { gap: space.s },
+  level: { borderRadius: radius.s + 2, backgroundColor: ui.surface, borderWidth: 1.5, borderColor: ui.shine },
   chosen: { borderColor: ui.accent, backgroundColor: ui.raised },
-  name: { color: ui.text, fontSize: 15, fontWeight: '700' },
-  blurb: { color: ui.muted, fontSize: 13, flex: 1, textAlign: 'right' },
-  footer: { ...column, padding: space.l, paddingTop: space.s },
+  inside: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 60, paddingRight: space.l, paddingLeft: space.s },
+  piece: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#B8A27C', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  name: { fontSize: 17, lineHeight: 22, fontFamily: font.semi },
+  blurb: { color: ui.muted, fontSize: 14, lineHeight: 19 },
+  meter: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
+  bar: { width: 3, borderRadius: 2, backgroundColor: '#3D5347' },
+  footer: { ...column, paddingHorizontal: space.l, paddingVertical: space.m },
 });

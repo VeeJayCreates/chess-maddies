@@ -1,8 +1,7 @@
 import type { GameRecord } from '@chess/core';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ACCOUNT_ERROR } from '../account/api';
 import { Avatar, AVATARS } from '../components/Avatar';
@@ -12,12 +11,14 @@ import { Field } from '../components/Field';
 import { RatingChart } from '../components/RatingChart';
 import { SignInForm } from '../components/SignInForm';
 import { resultText } from '../game/result-text';
-import { radius, space, ui } from '../theme/ui';
+import { Card, Heading, Screen } from '../components/Screen';
+import { Text } from '../components/Text';
+import { font, space, ui } from '../theme/ui';
 
 export default function AccountScreen() {
   const { status } = useAccount();
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+    <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           {status === 'signed-out' && (
@@ -26,7 +27,7 @@ export default function AccountScreen() {
           {status === 'signed-in' && <Profile />}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -70,7 +71,7 @@ function Profile() {
 
   return (
     <>
-      <View style={styles.card}>
+      <Card>
         <View style={styles.row}>
           <Avatar id={me.avatar} size={64} />
           <View style={{ flex: 1 }}>
@@ -106,9 +107,9 @@ function Profile() {
           </>
         )}
         {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-      </View>
+      </Card>
 
-      <View style={styles.card}>
+      <Card>
         <View style={styles.row}>
           <Stat label="Rating" value={stats.rating} strong />
           <Stat label="Won" value={stats.wins} />
@@ -117,15 +118,15 @@ function Profile() {
         </View>
         {rated.length > 1 && <RatingChart ratings={[rated[0]!.before, ...rated.map((r) => r.after)]} />}
         <Button label="Leaderboard" onPress={() => router.push('/leaderboard')} />
-      </View>
+      </Card>
 
-      <View style={styles.card}>
-        <Text style={styles.heading} accessibilityRole="header">Online games</Text>
+      <Card>
+        <Heading>Online games</Heading>
         {historyError && <Text style={styles.error}>{historyError}</Text>}
         {games?.length === 0 && <Text style={styles.muted}>Games you play online while signed in appear here.</Text>}
         {games?.map((g) => <GameRow key={g.id} game={g} />)}
         {more && <Button label="Show older games" onPress={() => loadGames(games!.at(-1)!.endedAt)} />}
-      </View>
+      </Card>
 
       <Button label="Sign out" onPress={signOut} />
       <Button
@@ -178,16 +179,14 @@ function GameRow({ game }: { game: GameRecord }) {
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: space.l, gap: space.l },
-  card: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: ui.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m },
-  name: { color: ui.text, fontSize: 21, fontWeight: '800' },
-  heading: { color: ui.text, fontSize: 18, fontWeight: '700' },
+  name: { color: ui.text, fontSize: 21, fontFamily: font.bold },
   muted: { color: ui.muted, fontSize: 13 },
-  value: { color: ui.text, fontSize: 24, fontWeight: '800' },
+  value: { color: ui.text, fontSize: 24, fontFamily: font.bold },
   avatars: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   avatar: { padding: 2, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
   game: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 48 },
-  gameTitle: { color: ui.text, fontSize: 15, fontWeight: '600' },
-  change: { color: ui.text, fontSize: 14, fontWeight: '700' },
+  gameTitle: { color: ui.text, fontSize: 15, fontFamily: font.semi },
+  change: { color: ui.text, fontSize: 14, fontFamily: font.bold },
   error: { color: ui.danger, fontSize: 14, lineHeight: 20 },
 });

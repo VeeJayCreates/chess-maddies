@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
+import { Text } from './Text';
 import { ui } from '../theme/ui';
 
 const W = 300;

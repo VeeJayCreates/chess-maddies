@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ACCOUNT_ERROR, type SignInMethods } from '../account/api';
 import { signInWithGoogle } from '../account/google-sign-in';
 import { SERVER_URL } from '../online/config';
-import { radius, space, ui } from '../theme/ui';
+import { Card, Heading } from './Screen';
+import { Text } from './Text';
+import { font, space, ui } from '../theme/ui';
 import { Button } from './Button';
 import { Field } from './Field';
 
@@ -62,8 +64,8 @@ export function SignInForm({ reason }: { reason: string }) {
     });
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading} accessibilityRole="header">Sign in</Text>
+    <Card>
+      <Heading>Sign in</Heading>
       <Text style={styles.text}>{reason}</Text>
       {methods?.google && !sentTo && <Button label="Continue with Google" disabled={busy} onPress={google} />}
       {methods?.email && !sentTo && (
@@ -99,13 +101,11 @@ export function SignInForm({ reason }: { reason: string }) {
       )}
       {methods && !methods.email && !methods.google && <Text style={styles.text}>{ACCOUNT_ERROR['not-available']}</Text>}
       {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: ui.surface },
-  heading: { color: ui.text, fontSize: 18, fontWeight: '700' },
   text: { color: ui.muted, fontSize: 15, lineHeight: 21 },
   error: { color: ui.danger, fontSize: 14, lineHeight: 20 },
 });

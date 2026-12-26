@@ -1,17 +1,18 @@
 import { otherColor, parseRoomCode, RATED_MIN_PLIES, RATED_PAIR_LIMIT, type Color, type RoomView } from '@chess/core';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, Share, StyleSheet, Text } from 'react-native';
-import { Button } from '../../components/Button';
+import { AppState, Share, StyleSheet } from 'react-native';
+import { Button, ToolButton } from '../../components/Button';
 import { ConfirmDialog, type Confirmation } from '../../components/ConfirmDialog';
-import { Banner, ButtonRow, GameTable } from '../../components/GameTable';
+import { Banner, GameTable } from '../../components/GameTable';
 import { Message } from '../../components/Message';
+import { Text } from '../../components/Text';
 import { resultText } from '../../game/result-text';
 import { SERVER_URL } from '../../online/config';
 import { OnlineGame } from '../../online/online-game';
 import { getPlayerKey } from '../../online/player-key';
 import { KEYS, store } from '../../storage/storage';
-import { ui } from '../../theme/ui';
+import { font, ui } from '../../theme/ui';
 
 export default function OnlineRoomScreen() {
   const params = useLocalSearchParams<{ code: string }>();
@@ -92,6 +93,7 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
       <GameTable
         snapshot={snapshot}
         side={side}
+        player={you}
         movable={game.isMyTurn() ? you : null}
         game={{
           destinations: (from) => game.destinations(from),
@@ -102,45 +104,40 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
         status={status}
         result={withRating(resultText(snapshot.result, you), room)}
         notice={<Notice game={game} />}
+        again={
+          <Button
+            kind="primary"
+            label={room.rematch.you ? 'Offered' : room.rematch.opponent ? 'Accept' : 'Rematch'}
+            accessibilityLabel={room.rematch.you ? 'Rematch offered' : room.rematch.opponent ? 'Accept rematch' : 'Rematch'}
+            disabled={room.rematch.you || connection !== 'online'}
+            onPress={() => {
+              setFlipped(false);
+              game.rematch();
+            }}
+          />
+        }
       >
-        <ButtonRow>
-          <Button grow label="Flip" onPress={() => setFlipped((f) => !f)} />
-          {over ? (
-            <Button
-              grow
-              kind="primary"
-              label={room.rematch.you ? 'Rematch offered' : room.rematch.opponent ? 'Accept rematch' : 'Rematch'}
-              disabled={room.rematch.you || connection !== 'online'}
-              onPress={() => {
-                setFlipped(false);
-                game.rematch();
-              }}
-            />
-          ) : (
-            <>
-              <Button
-                grow
-                label={room.drawOffer === 'you' ? 'Draw offered' : 'Offer draw'}
-                disabled={room.drawOffered || room.drawOffer !== null || connection !== 'online'}
-                onPress={() => game.draw('offer')}
-              />
-              <Button
-                grow
-                kind="danger"
-                label="Resign"
-                disabled={connection !== 'online'}
-                onPress={() =>
-                  setAsk({
-                    title: 'Resign this game?',
-                    message: 'Your opponent will win.',
-                    action: 'Resign',
-                    onConfirm: game.resign,
-                  })
-                }
-              />
-            </>
-          )}
-        </ButtonRow>
+        <ToolButton label="Flip" icon="flip" onPress={() => setFlipped((f) => !f)} />
+        <ToolButton
+          label={room.drawOffer === 'you' ? 'Draw offered' : 'Offer draw'}
+          icon="draw"
+          disabled={over || room.drawOffered || room.drawOffer !== null || connection !== 'online'}
+          onPress={() => game.draw('offer')}
+        />
+        <ToolButton
+          danger
+          label="Resign"
+          icon="flag"
+          disabled={over || connection !== 'online'}
+          onPress={() =>
+            setAsk({
+              title: 'Resign this game?',
+              message: 'Your opponent will win.',
+              action: 'Resign',
+              onConfirm: game.resign,
+            })
+          }
+        />
       </GameTable>
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
     </>
@@ -254,6 +251,6 @@ function Waiting({ code, game, online }: { code: string; game: OnlineGame; onlin
 }
 
 const styles = StyleSheet.create({
-  text: { color: ui.text, fontSize: 14, flexShrink: 1 },
-  code: { color: ui.accent, fontSize: 40, fontWeight: '800', letterSpacing: 6 },
+  text: { fontSize: 15, lineHeight: 21, flexShrink: 1 },
+  code: { color: ui.accent, fontSize: 46, lineHeight: 56, fontFamily: font.display, letterSpacing: 6 },
 });

@@ -1,15 +1,14 @@
 import { otherColor, type Color } from '@chess/core';
 import { Stack } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Text } from 'react-native';
 import type { ComputerGame, Engine } from '../game/computer-game';
 import { resultText } from '../game/result-text';
 import { store } from '../storage/storage';
-import { ui } from '../theme/ui';
 import type { BoardSize } from './board-geometry';
-import { Button } from './Button';
+import { Button, ToolButton } from './Button';
 import { ConfirmDialog, type Confirmation } from './ConfirmDialog';
-import { Banner, ButtonRow, GameTable } from './GameTable';
+import { Banner, GameTable } from './GameTable';
+import { Text } from './Text';
 
 interface Props<Level extends { id: number; name: string }> {
   game: ComputerGame<Level>;
@@ -48,6 +47,7 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
       <GameTable
         snapshot={snapshot}
         side={flipped ? otherColor(playerColor) : playerColor}
+        player={playerColor}
         movable={playersTurn ? playerColor : null}
         game={{
           destinations: (from) => game.destinations(from),
@@ -58,51 +58,45 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
         status={status}
         {...(size ? { size } : {})}
         result={resultText(snapshot.result, playerColor)}
+        again={<Button kind="primary" label="Play again" onPress={() => game.restart()} />}
         notice={
           state.engineError && (
             <Banner>
-              <Text style={{ color: ui.text, fontSize: 14, flexShrink: 1 }}>{state.engineError}</Text>
+              <Text style={{ fontSize: 15, flexShrink: 1 }}>{state.engineError}</Text>
               <Button label="Try again" onPress={() => game.retryEngine()} />
             </Banner>
           )
         }
       >
-        <ButtonRow>
-          <Button grow label="Undo" disabled={!state.canUndo} onPress={() => game.undo()} />
-          <Button grow label="Flip" onPress={() => setFlipped((f) => !f)} />
-          {over ? (
-            <Button grow kind="primary" label="Play again" onPress={() => game.restart()} />
-          ) : (
-            <>
-              <Button
-                grow
-                label="Restart"
-                disabled={snapshot.moves.length === 0}
-                onPress={() =>
-                  setAsk({
-                    title: 'Restart the game?',
-                    message: 'The current game will be lost.',
-                    action: 'Restart',
-                    onConfirm: () => game.restart(),
-                  })
-                }
-              />
-              <Button
-                grow
-                kind="danger"
-                label="Resign"
-                onPress={() =>
-                  setAsk({
-                    title: 'Resign this game?',
-                    message: 'The computer will win.',
-                    action: 'Resign',
-                    onConfirm: () => game.resign(),
-                  })
-                }
-              />
-            </>
-          )}
-        </ButtonRow>
+        <ToolButton label="Undo" icon="undo" disabled={!state.canUndo} onPress={() => game.undo()} />
+        <ToolButton label="Flip" icon="flip" onPress={() => setFlipped((f) => !f)} />
+        <ToolButton
+          label="Restart"
+          icon="restart"
+          disabled={over || snapshot.moves.length === 0}
+          onPress={() =>
+            setAsk({
+              title: 'Restart the game?',
+              message: 'The current game will be lost.',
+              action: 'Restart',
+              onConfirm: () => game.restart(),
+            })
+          }
+        />
+        <ToolButton
+          danger
+          label="Resign"
+          icon="flag"
+          disabled={over}
+          onPress={() =>
+            setAsk({
+              title: 'Resign this game?',
+              message: 'The computer will win.',
+              action: 'Resign',
+              onConfirm: () => game.resign(),
+            })
+          }
+        />
       </GameTable>
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
     </>

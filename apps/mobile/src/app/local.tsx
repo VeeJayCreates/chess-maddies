@@ -1,8 +1,8 @@
 import type { Color } from '@chess/core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Button } from '../components/Button';
+import { Button, ToolButton } from '../components/Button';
 import { ConfirmDialog, type Confirmation } from '../components/ConfirmDialog';
-import { ButtonRow, GameTable } from '../components/GameTable';
+import { GameTable } from '../components/GameTable';
 import { LocalGame, type SavedLocalGame } from '../game/local-game';
 import { resultText } from '../game/result-text';
 import { KEYS, load, store } from '../storage/storage';
@@ -51,6 +51,7 @@ function Play({ game }: { game: LocalGame }) {
       <GameTable
         snapshot={snapshot}
         side={side}
+        player={null}
         movable={over || turning ? null : turn}
         game={{
           destinations: (from) => game.destinations(from),
@@ -60,80 +61,74 @@ function Play({ game }: { game: LocalGame }) {
         name={(color) => NAME[color]}
         status={(color) => (!over && color === turn ? 'To move' : undefined)}
         result={resultText(snapshot.result, null)}
-        rows={2}
+        again={
+          <Button
+            kind="primary"
+            label="Play again"
+            onPress={() => {
+              game.restart();
+              setSide('w');
+            }}
+          />
+        }
       >
-        <ButtonRow>
-          <Button grow label="Undo" disabled={!state.canUndo} onPress={() => game.undo()} />
-          <Button
-            grow
-            label="Flip"
-            disabled={autoRotate && !over}
-            onPress={() => setSide((s) => (s === 'w' ? 'b' : 'w'))}
-          />
-          <Button
-            grow
-            label={autoRotate ? 'Rotate: on' : 'Rotate: off'}
-            accessibilityLabel={`Turn the board after each move, ${autoRotate ? 'on' : 'off'}`}
-            onPress={() => game.setAutoRotate(!autoRotate)}
-          />
-        </ButtonRow>
-        <ButtonRow>
-          {over ? (
-            <Button
-              grow
-              kind="primary"
-              label="Play again"
-              onPress={() => {
+        <ToolButton label="Undo" icon="undo" disabled={!state.canUndo} onPress={() => game.undo()} />
+        <ToolButton
+          label="Flip"
+          icon="flip"
+          disabled={autoRotate && !over}
+          onPress={() => setSide((s) => (s === 'w' ? 'b' : 'w'))}
+        />
+        <ToolButton
+          label="Rotate"
+          icon="rotate"
+          on={autoRotate}
+          accessibilityLabel={`Turn the board after each move, ${autoRotate ? 'on' : 'off'}`}
+          onPress={() => game.setAutoRotate(!autoRotate)}
+        />
+        <ToolButton
+          label="Draw"
+          icon="draw"
+          disabled={over}
+          onPress={() =>
+            setAsk({
+              title: 'Agree to a draw?',
+              message: 'Both players need to agree. The game will end with no winner.',
+              action: 'Agree',
+              onConfirm: () => game.agreeDraw(),
+            })
+          }
+        />
+        <ToolButton
+          label="Restart"
+          icon="restart"
+          disabled={over || snapshot.moves.length === 0}
+          onPress={() =>
+            setAsk({
+              title: 'Restart the game?',
+              message: 'The current game will be lost.',
+              action: 'Restart',
+              onConfirm: () => {
                 game.restart();
                 setSide('w');
-              }}
-            />
-          ) : (
-            <>
-              <Button
-                grow
-                label="Draw"
-                onPress={() =>
-                  setAsk({
-                    title: 'Agree to a draw?',
-                    message: 'Both players need to agree. The game will end with no winner.',
-                    action: 'Agree',
-                    onConfirm: () => game.agreeDraw(),
-                  })
-                }
-              />
-              <Button
-                grow
-                label="Restart"
-                disabled={snapshot.moves.length === 0}
-                onPress={() =>
-                  setAsk({
-                    title: 'Restart the game?',
-                    message: 'The current game will be lost.',
-                    action: 'Restart',
-                    onConfirm: () => {
-                      game.restart();
-                      setSide('w');
-                    },
-                  })
-                }
-              />
-              <Button
-                grow
-                kind="danger"
-                label="Resign"
-                onPress={() =>
-                  setAsk({
-                    title: `${NAME[turn]} resigns?`,
-                    message: `${NAME[turn === 'w' ? 'b' : 'w']} will win.`,
-                    action: 'Resign',
-                    onConfirm: () => game.resign(turn),
-                  })
-                }
-              />
-            </>
-          )}
-        </ButtonRow>
+              },
+            })
+          }
+        />
+        <ToolButton
+          danger
+          label="Resign"
+          icon="flag"
+          disabled={over}
+          onPress={() =>
+            setAsk({
+              title: `${NAME[turn]} resigns?`,
+              message: `${NAME[turn === 'w' ? 'b' : 'w']} will win.`,
+              action: 'Resign',
+              onConfirm: () => game.resign(turn),
+            })
+          }
+        />
       </GameTable>
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
     </>

@@ -1,15 +1,17 @@
 import { parseRoomCode, RATED_PAIR_LIMIT, ROOM_CODE_LENGTH, type SideChoice } from '@chess/core';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useAccount } from '../../account/AccountProvider';
 import { Button } from '../../components/Button';
 import { ChoiceRow } from '../../components/ChoiceRow';
 import { openRoom } from '../../online/open-room';
 import { createRoom, joinRoom } from '../../online/rooms-api';
 import { KEYS, load } from '../../storage/storage';
-import { radius, space, ui } from '../../theme/ui';
+import { Card, Heading, Screen } from '../../components/Screen';
+import { SidePicture } from '../../components/SidePicture';
+import { Text } from '../../components/Text';
+import { font, radius, space, ui } from '../../theme/ui';
 
 const SIDES: [SideChoice, string][] = [['w', 'White'], ['random', 'Random'], ['b', 'Black']];
 const KINDS = [['rated', 'Rated'], ['casual', 'Casual']] as const;
@@ -44,7 +46,7 @@ export default function OnlineLobby() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+    <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
           {last && (
@@ -53,9 +55,9 @@ export default function OnlineLobby() {
               onPress={() => router.replace({ pathname: '/online/[code]', params: { code: last } })}
             />
           )}
-          <View style={styles.card}>
-            <Text style={styles.heading} accessibilityRole="header">Invite a friend</Text>
-            <ChoiceRow<SideChoice> choices={SIDES} value={side} onChange={setSide} label="Your side" />
+          <Card>
+            <Heading>Invite a friend</Heading>
+            <ChoiceRow<SideChoice> choices={SIDES} value={side} onChange={setSide} label="Your side" picture={(id) => <SidePicture side={id} />} />
             {me && <ChoiceRow<'rated' | 'casual'> choices={KINDS} value={kind} onChange={setKind} label="Kind of game" />}
             {me && kind === 'rated' && (
               <Text style={styles.hint}>
@@ -70,9 +72,9 @@ export default function OnlineLobby() {
               onPress={() => run('create', (server, player) => createRoom(server, player, side, !!me && kind === 'rated'))}
             />
             {error?.on === 'create' && <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text>}
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.heading} accessibilityRole="header">Join a friend</Text>
+          </Card>
+          <Card>
+            <Heading>Join a friend</Heading>
             <TextInput
               value={typed}
               onChangeText={(t) => {
@@ -92,18 +94,16 @@ export default function OnlineLobby() {
             />
             {error?.on === 'join' && <Text style={styles.error} accessibilityLiveRegion="polite">{error.text}</Text>}
             <Button label={busy === 'join' ? 'Joining…' : 'Join'} disabled={busy !== null || !typed} onPress={join} />
-          </View>
+          </Card>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: space.l, gap: space.l },
-  card: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: ui.surface },
-  heading: { color: ui.text, fontSize: 18, fontWeight: '700' },
-  input: { minHeight: 56, borderRadius: radius.s, borderWidth: 1.5, borderColor: ui.line, backgroundColor: ui.bg, color: ui.text, fontSize: 24, fontWeight: '700', letterSpacing: 4, textAlign: 'center' },
+  input: { minHeight: 56, borderRadius: radius.s, borderWidth: 1.5, borderColor: ui.line, backgroundColor: ui.bg, color: ui.text, fontSize: 24, fontFamily: font.bold, letterSpacing: 4, textAlign: 'center' },
   hint: { color: ui.muted, fontSize: 14, lineHeight: 20 },
   error: { color: ui.danger, fontSize: 14, lineHeight: 20 },
 });

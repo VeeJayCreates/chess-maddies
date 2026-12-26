@@ -1,6 +1,7 @@
-import { Modal, StyleSheet, Text, View } from 'react-native';
-import { radius, space, ui } from '../theme/ui';
+import { Modal, StyleSheet, View } from 'react-native';
+import { font, radius, space, ui } from '../theme/ui';
 import { Button } from './Button';
+import { Text } from './Text';
 
 export interface Confirmation {
   title: string;
@@ -37,9 +38,9 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirmation | null; onCl
 }
 
 const styles = StyleSheet.create({
-  shade: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  card: { width: '100%', maxWidth: 380, backgroundColor: ui.surface, borderRadius: radius.m, padding: space.l, gap: space.m },
-  title: { color: ui.text, fontSize: 19, fontWeight: '700' },
-  message: { color: ui.muted, fontSize: 15, lineHeight: 21 },
-  row: { flexDirection: 'row', gap: space.s, marginTop: space.xs },
+  shade: { flex: 1, backgroundColor: 'rgba(4,9,7,0.78)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  card: { width: '100%', maxWidth: 380, backgroundColor: ui.surface, borderRadius: radius.m + 4, borderWidth: 1, borderColor: ui.shine, padding: space.xl, gap: space.s },
+  title: { fontSize: 24, lineHeight: 30, fontFamily: font.display },
+  message: { color: ui.muted, fontSize: 16, lineHeight: 23 },
+  row: { flexDirection: 'row', gap: space.s, marginTop: space.m },
 });

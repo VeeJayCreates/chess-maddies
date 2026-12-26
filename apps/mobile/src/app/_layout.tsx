@@ -1,11 +1,21 @@
+// One by one: importing a whole family would put all its weights in the app.
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { Gloock_400Regular } from '@expo-google-fonts/gloock/400Regular';
+import { useFonts } from 'expo-font';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountProvider } from '../account/AccountProvider';
 import { Message } from '../components/Message';
+import { prepareSounds } from '../sound/feedback';
 import { SettingsProvider } from '../storage/SettingsProvider';
-import { ui } from '../theme/ui';
+import { font, ui } from '../theme/ui';
 
 /** Shown instead of a blank screen if something unexpected breaks. Games are saved after every move. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -17,7 +27,20 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   );
 }
 
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
+  const [fontsReady, fontsFailed] = useFonts({
+    Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Gloock_400Regular,
+  });
+  const ready = fontsReady || fontsFailed !== null;
+  useEffect(prepareSounds, []);
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  // The start-up picture stays until then. A missing typeface shouldn't stop anyone playing.
+  if (!ready) return null;
+
   return (
     <SafeAreaProvider>
       <SettingsProvider>
@@ -25,8 +48,10 @@ export default function RootLayout() {
         <StatusBar style="light" />
         <Stack
           screenOptions={{
-            headerStyle: { backgroundColor: ui.bg },
+            headerStyle: { backgroundColor: ui.bgTop },
             headerTintColor: ui.text,
+            headerTitleStyle: { fontFamily: font.semi, fontSize: 18 },
+            headerBackButtonDisplayMode: 'minimal',
             headerShadowVisible: false,
             contentStyle: { backgroundColor: ui.bg },
           }}
@@ -45,7 +70,7 @@ export default function RootLayout() {
           <Stack.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
           <Stack.Screen name="sign-in" options={{ title: '' }} />
           <Stack.Screen name="licences" options={{ title: 'Licences' }} />
-          <Stack.Screen name="settings" options={{ title: 'Board and pieces' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>
         </AccountProvider>
       </SettingsProvider>

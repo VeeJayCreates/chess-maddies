@@ -6,8 +6,7 @@ import {
   type LeaderboardScope,
 } from '@chess/core';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ACCOUNT_ERROR } from '../account/api';
 import { roughLocation } from '../account/rough-location';
@@ -16,7 +15,9 @@ import { Button } from '../components/Button';
 import { ChoiceRow } from '../components/ChoiceRow';
 import { Field } from '../components/Field';
 import { SignInForm } from '../components/SignInForm';
-import { radius, space, ui } from '../theme/ui';
+import { Card, Heading, Screen } from '../components/Screen';
+import { Text } from '../components/Text';
+import { font, radius, space, ui } from '../theme/ui';
 
 export default function LeaderboardScreen() {
   const { status, me } = useAccount();
@@ -27,7 +28,7 @@ export default function LeaderboardScreen() {
   } else if (me && (!me.city || moving)) {
     body = <Page><ChooseCity onDone={() => setMoving(false)} /></Page>;
   } else if (me) body = <Ranking onMove={() => setMoving(true)} />;
-  return <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>{body}</SafeAreaView>;
+  return <Screen>{body}</Screen>;
 }
 
 const Page = ({ children }: { children: React.ReactNode }) => (
@@ -81,8 +82,8 @@ function ChooseCity({ onDone }: { onDone(): void }) {
   };
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading} accessibilityRole="header">{me?.city ? 'Change your city' : 'Join the leaderboard'}</Text>
+    <Card>
+      <Heading>{me?.city ? 'Change your city' : 'Join the leaderboard'}</Heading>
       <Text style={styles.text}>
         Other players will see your name, picture, rating and results. Your city isn&apos;t shown, but people on the
         Nearby list will know you&apos;re in their area. Only the city you choose is saved, never your position, and you
@@ -104,7 +105,7 @@ function ChooseCity({ onDone }: { onDone(): void }) {
         </>
       )}
       {message && <Text style={styles.error} accessibilityLiveRegion="polite">{message}</Text>}
-    </View>
+    </Card>
   );
 }
 
@@ -200,14 +201,12 @@ function Row({ entry: e }: { entry: LeaderboardEntry }) {
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: space.l, gap: space.s },
-  card: { gap: space.m, padding: space.l, borderRadius: radius.m, backgroundColor: ui.surface },
-  heading: { color: ui.text, fontSize: 18, fontWeight: '700' },
   text: { color: ui.muted, fontSize: 15, lineHeight: 21 },
-  city: { color: ui.accent, fontSize: 22, fontWeight: '800' },
+  city: { color: ui.accent, fontSize: 22, fontFamily: font.bold },
   error: { color: ui.danger, fontSize: 14, lineHeight: 20 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.s, borderRadius: radius.s, backgroundColor: ui.surface, borderWidth: 1.5, borderColor: 'transparent' },
-  rank: { color: ui.muted, fontSize: 15, fontWeight: '700', minWidth: 30, textAlign: 'right' },
-  name: { color: ui.text, fontSize: 16, fontWeight: '700' },
+  rank: { color: ui.muted, fontSize: 15, fontFamily: font.bold, minWidth: 30, textAlign: 'right' },
+  name: { color: ui.text, fontSize: 16, fontFamily: font.bold },
   small: { color: ui.muted, fontSize: 12 },
-  rating: { color: ui.accent, fontSize: 18, fontWeight: '800' },
+  rating: { color: ui.accent, fontSize: 18, fontFamily: font.bold },
 });

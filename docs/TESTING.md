@@ -1,6 +1,6 @@
 # Testing report
 
-26 December 2026. `npm test` runs everything except the load test (`LOAD=1 npx vitest run load`).
+27 December 2026. `npm test` runs everything except the load test (`LOAD=1 npx vitest run load`).
 
 | Area | How it was checked |
 |---|---|
@@ -10,6 +10,8 @@
 | Mini Chess levels | Medium beat Easy 92%. Hard scored 39 of 45 against Medium, at 0.2 s a move |
 | Online play | Real connections to a local server: joining, illegal and out-of-turn moves, draws, lost connections, rematches, flooding |
 | Accounts and ratings | Sign-in, attempt limits, rated-game rules, leaderboards, deletion. Google and Brevo were stand-ins |
+| 3D board | Every square and piece can be tapped, from both sides, at both sizes; checked by calculation and by playing |
+| Sounds | Rules for which sound plays; in a browser, each one was confirmed to start. Vibration can't be checked there |
 | Screens | Played through in a browser, online play with two separate players; also at 360 by 640 |
 | Phone | Playing the computer, on one Android 14 phone through Expo Go |
 | Builds | Android bundle exports (3.1 MB of code); the server deploys |
@@ -33,6 +35,7 @@
 - Accounts, ratings and leaderboards on the live server, as no sign-in method is set up there yet
 - Real email and real Google sign-in
 - Two physical phones, mobile data, and switching between Wi-Fi and mobile data
-- On a phone: everything added since computer play, including the location button and sharing an invitation
+- On a phone: the 3D board, the new look, sounds and vibration, and everything else added since computer
+  play, including the location button and sharing an invitation
 - iPhone, slower phones, airplane mode, the Maximum level on a phone, and screen readers
 - An installed build. Only Expo Go was used

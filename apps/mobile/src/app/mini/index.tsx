@@ -1,7 +1,7 @@
 import { MINI_LEVELS } from '@chess/mini';
 import { router } from 'expo-router';
-import { Text } from 'react-native';
 import { ComputerSetup } from '../../components/ComputerSetup';
+import { Text } from '../../components/Text';
 import { ComputerGame } from '../../game/computer-game';
 import { MINI_RULES } from '../../game/rules';
 import { KEYS, store } from '../../storage/storage';

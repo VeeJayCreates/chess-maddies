@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Linking, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, Linking, StyleSheet, View } from 'react-native';
 import { Button } from '../components/Button';
 import { LICENCES } from '../licences.generated';
-import { radius, space, ui } from '../theme/ui';
+import { Screen } from '../components/Screen';
+import { Text } from '../components/Text';
+import { font, radius, space, ui } from '../theme/ui';
 
 export default function LicencesScreen() {
   const [open, setOpen] = useState<string | null>(null);
@@ -12,7 +13,7 @@ export default function LicencesScreen() {
   const paragraphs = useMemo(() => shown?.text.split(/\n\s*\n/) ?? [], [shown]);
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom', 'left', 'right']}>
+    <Screen>
       <FlatList
         data={paragraphs}
         keyExtractor={(_, i) => String(i)}
@@ -39,14 +40,14 @@ export default function LicencesScreen() {
           </View>
         }
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: space.l, gap: space.s },
   card: { gap: space.s, padding: space.l, borderRadius: radius.m, backgroundColor: ui.surface },
-  name: { color: ui.text, fontSize: 16, fontWeight: '700' },
+  name: { color: ui.text, fontSize: 16, fontFamily: font.bold },
   text: { color: ui.muted, fontSize: 14, lineHeight: 20 },
   row: { flexDirection: 'row', gap: space.s },
 });
