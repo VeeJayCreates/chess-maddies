@@ -10,8 +10,12 @@ const REASONS: Record<EndReason, string> = {
   agreement: 'by agreement',
 };
 
-export function resultText(result: GameResult, player: Color): { title: string; detail: string } | null {
+/** `player` is the person reading it, or null when both players share the screen. */
+export function resultText(result: GameResult, player: Color | null): { title: string; detail: string } | null {
   if (!result.over) return null;
-  const title = result.winner === null ? 'Draw' : result.winner === player ? 'You won' : 'You lost';
-  return { title, detail: REASONS[result.reason] };
+  const { winner, reason } = result;
+  let title = 'Draw';
+  if (winner && player) title = winner === player ? 'You won' : 'You lost';
+  else if (winner) title = winner === 'w' ? 'White won' : 'Black won';
+  return { title, detail: REASONS[reason] };
 }

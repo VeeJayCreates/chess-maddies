@@ -29,7 +29,8 @@ export function MoveList({ moves }: { moves: PlayedMove[] }) {
 }
 
 const styles = StyleSheet.create({
-  box: { flex: 1, minHeight: 44, borderRadius: radius.s, backgroundColor: ui.surface },
+  // May shrink away on small phones, where the result banner needs the space.
+  box: { flex: 1, minHeight: 0, borderRadius: radius.s, backgroundColor: ui.surface },
   content: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.xs, padding: space.m },
   pair: { flexDirection: 'row', gap: 6 },
   number: { color: ui.muted, fontSize: 14, fontVariant: ['tabular-nums'] },

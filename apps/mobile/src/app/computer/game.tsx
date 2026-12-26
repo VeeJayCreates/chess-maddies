@@ -1,20 +1,16 @@
-import { otherColor } from '@chess/core';
+import { otherColor, type Color } from '@chess/core';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Board } from '../../components/Board';
+import { Text } from 'react-native';
 import { Button } from '../../components/Button';
 import { ConfirmDialog, type Confirmation } from '../../components/ConfirmDialog';
-import { MoveList } from '../../components/MoveList';
-import { PlayerBar } from '../../components/PlayerBar';
+import { ButtonRow, GameTable } from '../../components/GameTable';
 import { EngineProvider, useEngine } from '../../engine/EngineProvider';
 import { levelById } from '../../engine/levels';
 import { ComputerGame, type SavedComputerGame } from '../../game/computer-game';
 import { resultText } from '../../game/result-text';
-import { useSettings } from '../../storage/SettingsProvider';
 import { KEYS, load, store } from '../../storage/storage';
-import { radius, space, ui } from '../../theme/ui';
+import { ui } from '../../theme/ui';
 
 export default function ComputerGameScreen() {
   const [game, setGame] = useState<ComputerGame | null>(null);
@@ -38,8 +34,6 @@ export default function ComputerGameScreen() {
 function Play({ game }: { game: ComputerGame }) {
   const engine = useEngine();
   const state = useSyncExternalStore(game.subscribe, game.getState, game.getState);
-  const { boardTheme, pieceTheme } = useSettings();
-  const { width, height } = useWindowDimensions();
   const [flipped, setFlipped] = useState(false);
   const [ask, setAsk] = useState<Confirmation | null>(null);
   const { snapshot, playerColor } = state;
@@ -49,64 +43,39 @@ function Play({ game }: { game: ComputerGame }) {
     void store(KEYS.computerGame, game.save());
   }, [game, snapshot]);
 
-  const side = flipped ? otherColor(playerColor) : playerColor;
-  const result = resultText(snapshot.result, playerColor);
   const over = snapshot.result.over;
   const playersTurn = !over && snapshot.turn === playerColor;
-  const boardWidth = Math.min(width - space.s * 2, Math.max(height - 380, 240), 640);
 
-  const bar = (color: 'w' | 'b') => {
-    const you = color === playerColor;
-    const inCheck = snapshot.checkSquare !== null && snapshot.turn === color && !over;
-    const status = inCheck
-      ? 'Check'
-      : !you && state.thinking
-        ? 'Thinking…'
-        : you && playersTurn
-          ? 'Your turn'
-          : undefined;
-    return (
-      <PlayerBar
-        name={you ? 'You' : `Stockfish, ${levelById(state.levelId).name}`}
-        color={color}
-        snapshot={snapshot}
-        pieceTheme={pieceTheme}
-        {...(status ? { status } : {})}
-      />
-    );
+  const status = (color: Color) => {
+    if (color === playerColor) return playersTurn ? 'Your turn' : undefined;
+    return state.thinking ? 'Thinking…' : undefined;
   };
 
   return (
-    <SafeAreaView style={styles.page} edges={['bottom', 'left', 'right']}>
+    <>
       <Stack.Screen options={{ title: levelById(state.levelId).name }} />
-      <View style={[styles.column, { width: boardWidth }]}>
-        {bar(otherColor(side))}
-        <Board
-          width={boardWidth}
-          snapshot={snapshot}
-          side={side}
-          movable={playersTurn ? playerColor : null}
-          destinations={(from) => game.destinations(from)}
-          needsPromotion={(from, to) => game.needsPromotion(from, to)}
-          onMove={(move) => game.playerMove(move)}
-          boardTheme={boardTheme}
-          pieceTheme={pieceTheme}
-        />
-        {bar(side)}
-        {result && (
-          <View style={styles.banner} accessibilityLiveRegion="polite">
-            <Text style={styles.bannerTitle}>{result.title}</Text>
-            <Text style={styles.bannerDetail}>{result.detail}</Text>
-          </View>
-        )}
-        {state.engineError && (
-          <View style={styles.banner} accessibilityLiveRegion="polite">
-            <Text style={styles.bannerDetail}>{state.engineError}</Text>
-            <Button label="Try again" onPress={() => game.retryEngine()} />
-          </View>
-        )}
-        <MoveList moves={snapshot.moves} />
-        <View style={styles.row}>
+      <GameTable
+        snapshot={snapshot}
+        side={flipped ? otherColor(playerColor) : playerColor}
+        movable={playersTurn ? playerColor : null}
+        game={{
+          destinations: (from) => game.destinations(from),
+          needsPromotion: (from, to) => game.needsPromotion(from, to),
+          move: (move) => game.playerMove(move),
+        }}
+        name={(color) => (color === playerColor ? 'You' : `Stockfish, ${levelById(state.levelId).name}`)}
+        status={status}
+        result={resultText(snapshot.result, playerColor)}
+        notice={
+          state.engineError && (
+            <>
+              <Text style={{ color: ui.text, fontSize: 14, flexShrink: 1 }}>{state.engineError}</Text>
+              <Button label="Try again" onPress={() => game.retryEngine()} />
+            </>
+          )
+        }
+      >
+        <ButtonRow>
           <Button grow label="Undo" disabled={!state.canUndo} onPress={() => game.undo()} />
           <Button grow label="Flip" onPress={() => setFlipped((f) => !f)} />
           {over ? (
@@ -141,18 +110,9 @@ function Play({ game }: { game: ComputerGame }) {
               />
             </>
           )}
-        </View>
-      </View>
+        </ButtonRow>
+      </GameTable>
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
-    </SafeAreaView>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  page: { flex: 1, alignItems: 'center' },
-  column: { flex: 1, gap: space.s, paddingBottom: space.s },
-  banner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: radius.s, backgroundColor: ui.raised },
-  bannerTitle: { color: ui.accent, fontSize: 17, fontWeight: '800' },
-  bannerDetail: { color: ui.text, fontSize: 14, flexShrink: 1 },
-  row: { flexDirection: 'row', gap: space.xs },
-});

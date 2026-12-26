@@ -6,14 +6,16 @@ interface Props {
   onPress(): void;
   kind?: 'primary' | 'plain' | 'danger';
   disabled?: boolean;
+  accessibilityLabel?: string;
   /** Share a row equally with its neighbours. */
   grow?: boolean;
 }
 
-export function Button({ label, onPress, kind = 'plain', disabled, grow }: Props) {
+export function Button({ label, onPress, kind = 'plain', disabled, grow, accessibilityLabel }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
