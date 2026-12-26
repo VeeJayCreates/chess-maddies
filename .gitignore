@@ -11,4 +11,3 @@ coverage/
 
 # Machine-specific
 .claude/launch.json
-.data/

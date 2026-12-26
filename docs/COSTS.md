@@ -2,45 +2,38 @@
 
 An estimate, not a bill. Prices were read from the providers' pages on 26 December 2026.
 
-| Monthly active players | Google Cloud Run | Neon | Total |
+| Monthly active players | Cloudflare | Email codes | Total |
 |---|---|---|---|
-| A group of friends | $0 | $0 | **$0**, if Exampie leaves enough of the free allowance |
-| 100 | about $3 | $0 | **about $3** |
-| 1,000 | about $36 | about $16 | **about $52** |
-| 10,000 | about $45 | $20 to $40 | **about $65 to $85** |
-| 100,000 | | | Needs more than one server, which isn't built. Not estimated |
+| 1,000 | $0, free plan | $0 | **$0** |
+| 10,000 | $5 | $20 | **about $25** |
+| 100,000 | about $6 | $20 | **about $26** |
 
-Offline play costs nothing. Email is free on Brevo within its daily limit, which is shared with Exampie.
+Offline play costs nothing. Store fees and a domain name for email are extra.
 
-## Why
+## Assumptions
 
-Cloud Run charges for every hour in which *anyone* is connected, because an open game connection keeps
-the server running. One game or five hundred at once cost the same: about $0.07 an hour, or $45 for a
-whole month. That is also the most it can cost, as the server is limited to one copy. This uses
-Google's lower price group. Singapore is in the higher one, so expect somewhat more.
+Each player a month: 10 online games, 40 other requests, 3 leaderboard views, and 0.3 emailed codes.
+Each game: 70 moves in total over 15 minutes. That makes per game about 80 room writes, 205 incoming
+messages (billed 20 to 1; keep-alive pings are counted, though they may be free) and 5 other requests.
 
-Assumes 10 online games of 15 minutes a month for each player, spread through the day. If people play
-online less, or all in the evening, it costs less.
+| | 1,000 | 10,000 | 100,000 | Included free, a day | Included at $5, a month |
+|---|---|---|---|---|---|
+| Room writes a month | 0.4M | 4M | 40M | 100,000 | 50M |
+| Room requests a month | 0.08M | 0.8M | 8M | 100,000 | 1M, then $0.15/M |
+| Worker requests a month | 0.07M | 0.65M | 6.5M | 100,000 | 10M |
 
-## Free allowances
+- **What ends the free plan:** room writes, at about 1,250 online games a day. Past that limit
+  online play stops until the next day, so move to the $5 plan before then.
+- **Email:** Resend is free to 100 a day, then $20 for 50,000 a month. With Google sign-in only, this is $0.
+- **If people play 5 times as much** at 100,000 players, room writes pass what's included and
+  Cloudflare rises to about $160 to $170.
 
-| | Free each month | Shared with Exampie? |
-|---|---|---|
-| Cloud Run | About 67 hours with someone connected (240,000 CPU-seconds) | **Yes.** One allowance for the whole billing account |
-| Secret Manager | 6 versions | Yes |
-| Image storage | 0.5 GB | Yes |
-| Neon | 100 compute hours (about 400 hours of play) and 1 GB | **No.** Each Neon project has its own |
+## Check after deploying
 
-If the chess project uses up Neon's free compute, Neon stops it until the next month and online play
-stops too. Exampie is not affected.
+Rooms sleep between moves, and Cloudflare doesn't bill a room that is able to sleep. If something kept
+rooms awake for whole games, 100,000 players could cost roughly $700 a month. Look at "Duration" for
+the `GameRoom` class in the dashboard during the first week, and set a billing alert.
 
-## Compared with Cloudflare
-
-The first version of the server ran on Cloudflare, which doesn't charge for connections that are
-waiting. The same estimate there was $0 at 1,000 players and $5 plus email at 10,000. That version is
-in the Git history, at "Document deployment, testing, costs and release steps".
-
-Sources: [Cloud Run prices](https://cloud.google.com/run/pricing),
-[how connections are billed](https://docs.cloud.google.com/run/docs/triggering/websockets),
-[Google's free tier](https://docs.cloud.google.com/free/docs/free-cloud-features),
-[Neon plans](https://neon.com/docs/introduction/plans).
+Sources: [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/),
+[Workers](https://developers.cloudflare.com/workers/platform/pricing/),
+[D1](https://developers.cloudflare.com/d1/platform/pricing/), [Resend](https://resend.com/pricing).

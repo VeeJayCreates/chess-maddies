@@ -9,10 +9,7 @@ const PLIES = 40;
 
 const server = new LiveServer();
 beforeAll(() => (process.env.LOAD ? server.start() : undefined), 40_000);
-afterAll(async () => {
-  if (process.env.LOAD) console.log('SERVER', server.log.slice(0, 1800));
-  await server.stop();
-});
+afterAll(() => server.stop());
 
 /** Node lets a client set headers, which keeps 200 players from sharing one address and its limit. */
 type NodeSocket = new (url: string, options: { protocols: string[]; headers: Record<string, string> }) => WebSocket;
@@ -31,7 +28,7 @@ run(`plays ${GAMES} games at once`, async () => {
           new Promise<void>((resolve, reject) => {
             const ws = new (WebSocket as unknown as NodeSocket)(`${server.url.replace('http', 'ws')}/rooms/${code}/socket`, {
               protocols: [SOCKET_PROTOCOL, key],
-              headers: { 'x-forwarded-for': `10.1.${n}.${i}` },
+              headers: { 'CF-Connecting-IP': `10.1.${n}.${i}` },
             });
             const rules = new StandardGame();
             const receive = (room: RoomView) => {

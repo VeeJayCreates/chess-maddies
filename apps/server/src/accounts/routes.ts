@@ -45,17 +45,18 @@ export async function accountRoute(request: Request, env: Env, visitor: string):
   const open = OPEN[route];
   const signedIn = SIGNED_IN[route];
   if (!open && !signedIn) return null;
-  if (pathname.startsWith('/auth/') && !env.authLimiter.allows(visitor)) return fail('busy', 429);
+  if (pathname.startsWith('/auth/') && !(await env.AUTH_LIMITER.limit({ key: visitor })).success) return fail('busy', 429);
   if (open) return open(request, env);
   const user = await signedInUser(request, env);
   return user ? signedIn!(request, env, user) : fail('signed-out', 401);
 }
 
-/** Removes what has expired. Runs when the server starts and once a day after that. */
+/** Runs once a day. */
 export async function cleanUp(env: Env) {
   const now = Date.now();
-  await env.db.run('DELETE FROM rooms WHERE expires_at < $1', [now]);
-  await env.db.run('DELETE FROM sessions WHERE expires_at < $1', [now]);
-  await env.db.run('DELETE FROM sign_ins WHERE expires_at < $1', [now]);
-  await env.db.run('DELETE FROM login_codes WHERE sent_at < $1', [now - 24 * 60 * 60 * 1000]);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
+    env.DB.prepare('DELETE FROM sign_ins WHERE expires_at < ?').bind(now),
+    env.DB.prepare('DELETE FROM login_codes WHERE sent_at < ?').bind(now - 24 * 60 * 60 * 1000),
+  ]);
 }
