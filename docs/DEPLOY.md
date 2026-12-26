@@ -27,6 +27,13 @@ Each sign-in method stays hidden in the app until its secrets are set, with
 | `GOOGLE_CLIENT_ID` | Google | A "Web application" OAuth client |
 | `GOOGLE_CLIENT_SECRET` | Google | Its secret. The redirect address is `<address>/auth/google/callback` |
 
+Google sign-in only returns to the installed app. To test it in Expo Go against the live server, deploy
+with the phone's exact address. The next ordinary `npm run deploy` removes it again:
+
+```
+npx wrangler deploy --var EXPO_RETURN:exp://192.168.1.11:8081/--/sign-in
+```
+
 Never set `DEV_LOGIN` in production: it prints sign-in codes in the log. For local secrets use
 `apps/server/.dev.vars`, and don't commit it.
 

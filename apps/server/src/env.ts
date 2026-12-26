@@ -18,6 +18,8 @@ export interface Env {
   /** Google sign-in is off until both are set. */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** The one extra address Google sign-in may return to, for testing in Expo Go. See docs/DEPLOY.md. */
+  EXPO_RETURN?: string;
   /** Replaced in tests by stand-ins. */
   BREVO_URL?: string;
   GOOGLE_AUTH_URL?: string;

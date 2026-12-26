@@ -88,9 +88,10 @@ export async function verifyCode(request: Request, env: Env): Promise<Response> 
 }
 
 /** Where Google sign-in may hand control back to: the app itself, or a developer's computer. */
-function mayReturnTo(url: string, env: Env) {
+export function mayReturnTo(url: string, env: Pick<Env, 'DEV_LOGIN' | 'EXPO_RETURN'>): boolean {
   if (/^chess:\/\/[\w/-]*$/.test(url)) return true;
-  return isDev(env) && /^(exp:\/\/|http:\/\/(localhost|127\.0\.0\.1):)/.test(url);
+  if (env.EXPO_RETURN && url === env.EXPO_RETURN) return true;
+  return env.DEV_LOGIN === '1' && /^(exp:\/\/|http:\/\/(localhost|127\.0\.0\.1):)/.test(url);
 }
 
 /**
