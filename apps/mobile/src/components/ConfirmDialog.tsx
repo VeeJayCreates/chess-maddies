@@ -6,6 +6,8 @@ export interface Confirmation {
   title: string;
   message: string;
   action: string;
+  /** Defaults to "Keep playing". */
+  cancel?: string;
   onConfirm(): void;
 }
 
@@ -17,7 +19,7 @@ export function ConfirmDialog({ ask, onClose }: { ask: Confirmation | null; onCl
           <Text style={styles.title}>{ask?.title}</Text>
           <Text style={styles.message}>{ask?.message}</Text>
           <View style={styles.row}>
-            <Button grow label="Keep playing" onPress={onClose} />
+            <Button grow label={ask?.cancel ?? 'Keep playing'} onPress={onClose} />
             <Button
               grow
               kind="danger"

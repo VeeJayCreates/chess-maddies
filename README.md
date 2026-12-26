@@ -9,7 +9,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 | 2. Board, rules, offline computer play | Done; airplane mode and Maximum level still to check on a phone |
 | 3. Two players on one device | Done; not yet tried on a phone |
 | 4. Online play | Done locally; not yet deployed or tried between two phones |
-| 5. Accounts, ratings, leaderboard | Not started |
+| 5. Accounts, ratings, leaderboard | Done locally; Google and email sign-in need your own keys |
 | 6. Mini Chess | Not started |
 | 7. Hardening and release | Not started |
 
@@ -32,7 +32,7 @@ Needs Node 22 or later.
 ```
 npm install
 npm run web        # in a browser, for development
-npm run server     # online play, on port 8787
+npm run server     # online play and accounts, on port 8787
 npm run mobile     # shows a QR code for a phone
 npm test
 npm run typecheck
@@ -74,6 +74,23 @@ any move that didn't arrive, and shows the current game.
 Time limits are in `apps/server/wrangler.jsonc`: 2 hours for an unanswered invitation, 24 hours for
 a game with no moves, 1 hour after a game ends, and 2 minutes before you can claim the win against an
 opponent who left.
+
+## Accounts, ratings and leaderboards
+
+Accounts are optional. Someone signs in with a code sent by email, or with Google. In development the
+server prints codes in its log instead of sending them.
+
+A game is rated when the creator chose Rated and both players are signed in. The server calculates
+Elo from its own copy of the game: everyone starts at 1200, ratings move by up to 40 points a game for
+the first 30 games and up to 20 after that. To make cheating harder, games under 5 moves each don't
+count unless they end in checkmate, only 3 games a day count between the same two people, and the
+leaderboard needs 5 rated games against 2 different people. Two friends determined to fake results
+with several accounts still could. Games against the computer never count.
+
+The leaderboard only shows people who joined it by choosing a city. That city is the only location
+stored. "Use my approximate location" rounds the position to about 10 km on the phone, and the server
+uses it once to suggest the nearest city. "Nearby" means your one-degree map square and the ones
+around it, roughly 110 to 220 km in each direction.
 
 ## Licences
 

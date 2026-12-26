@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAccount } from '../account/AccountProvider';
 import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { levelById } from '../engine/levels';
@@ -14,6 +15,7 @@ import { space, ui } from '../theme/ui';
 
 export default function Home() {
   const { boardTheme, pieceTheme } = useSettings();
+  const { me } = useAccount();
   const { width, height } = useWindowDimensions();
   const [saved, setSaved] = useState<ComputerGame | null>(null);
   const [localWaiting, setLocalWaiting] = useState(false);
@@ -75,7 +77,15 @@ export default function Home() {
             label={localWaiting ? 'Continue two-player game' : 'Two players on this device'}
             onPress={() => router.push('/local')}
           />
-          <Button label="Board and pieces" onPress={() => router.push('/settings')} />
+          <View style={styles.pair}>
+            <Button
+              grow
+              label={me ? `${me.username} · ${me.stats.standard.rating}` : 'Account'}
+              accessibilityLabel={me ? `Your account, ${me.username}, rating ${me.stats.standard.rating}` : 'Account'}
+              onPress={() => router.push('/account')}
+            />
+            <Button grow label="Board and pieces" onPress={() => router.push('/settings')} />
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -85,5 +95,6 @@ export default function Home() {
 const styles = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.l, gap: space.l },
   title: { color: ui.text, fontSize: 36, fontWeight: '800', letterSpacing: -0.5 },
+  pair: { flexDirection: 'row', gap: space.s },
   actions: { width: '100%', maxWidth: 440, gap: space.s },
 });

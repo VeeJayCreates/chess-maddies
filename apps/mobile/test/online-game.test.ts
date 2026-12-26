@@ -55,9 +55,9 @@ describe('the app playing online', () => {
 
   async function table(whiteUrl = server.url) {
     const [a, b] = [newKey(), newKey()];
-    const made = await createRoom(server.url, a, 'w');
+    const made = await createRoom(server.url, { key: a, token: null }, 'w');
     if (!made.ok) throw new Error(made.error);
-    await joinRoom(server.url, b, made.code);
+    await joinRoom(server.url, { key: b, token: null }, made.code);
     const white = new OnlineGame(whiteUrl, made.code, a, FAST);
     const black = new OnlineGame(server.url, made.code, b, FAST);
     stops.push(white.start(), black.start());
@@ -131,7 +131,7 @@ describe('the app playing online', () => {
     const stranger = new OnlineGame(server.url, code, newKey(), FAST);
     stops.push(stranger.start());
     await until(stranger, (s) => s.closed === 'not-yours');
-    expect(await joinRoom(server.url, newKey(), code)).toEqual({ ok: false, error: 'full' });
-    expect(await joinRoom('http://127.0.0.1:1', newKey(), code)).toEqual({ ok: false, error: 'offline' });
+    expect(await joinRoom(server.url, { key: newKey(), token: null }, code)).toEqual({ ok: false, error: 'full' });
+    expect(await joinRoom('http://127.0.0.1:1', { key: newKey(), token: null }, code)).toEqual({ ok: false, error: 'offline' });
   });
 });

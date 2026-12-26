@@ -1,5 +1,5 @@
-import { otherColor, parseRoomCode, type Color } from '@chess/core';
-import { router, useLocalSearchParams } from 'expo-router';
+import { otherColor, parseRoomCode, RATED_MIN_PLIES, RATED_PAIR_LIMIT, type Color, type RoomView } from '@chess/core';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Share, StyleSheet, Text } from 'react-native';
 import { Button } from '../../components/Button';
@@ -88,6 +88,7 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
 
   return (
     <>
+      <Stack.Screen options={{ title: room.rated ? 'Rated game' : 'Online game' }} />
       <GameTable
         snapshot={snapshot}
         side={side}
@@ -97,9 +98,9 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
           needsPromotion: (from, to) => game.needsPromotion(from, to),
           move: (move) => game.move(move),
         }}
-        name={(color) => (color === you ? 'You' : 'Opponent')}
+        name={(color) => playerName(room, color === you)}
         status={status}
-        result={resultText(snapshot.result, you)}
+        result={withRating(resultText(snapshot.result, you), room)}
         notice={<Notice game={game} />}
       >
         <ButtonRow>
@@ -144,6 +145,24 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
       <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
     </>
   );
+}
+
+function playerName({ players, rated }: RoomView, isYou: boolean) {
+  const card = isYou ? players.you : players.opponent;
+  const name = isYou ? 'You' : (card?.name ?? 'Opponent');
+  return card && rated ? `${name} (${card.rating})` : name;
+}
+
+/** Adds what the game did to your rating, once the server has saved it. */
+function withRating(result: { title: string; detail: string } | null, { ratingChange, unrated }: RoomView) {
+  if (!result) return null;
+  let rating = '';
+  if (ratingChange) {
+    const { before, after } = ratingChange.you;
+    rating = `Rating ${after} (${after >= before ? '+' : ''}${after - before})`;
+  } else if (unrated === 'too-short') rating = `Not rated: under ${RATED_MIN_PLIES / 2} moves each`;
+  else if (unrated === 'pair-limit') rating = `Not rated: over ${RATED_PAIR_LIMIT} games today with this player`;
+  return rating ? { ...result, detail: `${result.detail}. ${rating}` } : result;
 }
 
 /** Draw offers, an absent opponent, and rematch offers, in that order of urgency. */

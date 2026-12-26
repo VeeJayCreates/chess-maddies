@@ -13,7 +13,7 @@ export default function JoinFromLink() {
 
   const join = useCallback(async () => {
     setError(null);
-    setError(code ? await openRoom((server, key) => joinRoom(server, key, code)) : 'This invitation link is incomplete.');
+    setError(code ? await openRoom((server, player) => joinRoom(server, player, code)) : 'This invitation link is incomplete.');
   }, [code]);
 
   useEffect(() => void join(), [join]);

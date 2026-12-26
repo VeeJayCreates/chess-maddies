@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AccountProvider } from '../account/AccountProvider';
 import { SettingsProvider } from '../storage/SettingsProvider';
 import { ui } from '../theme/ui';
 
@@ -8,6 +9,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SettingsProvider>
+        <AccountProvider>
         <StatusBar style="light" />
         <Stack
           screenOptions={{
@@ -25,8 +27,12 @@ export default function RootLayout() {
           <Stack.Screen name="online/[code]" options={{ title: 'Online game', gestureEnabled: false }} />
           <Stack.Screen name="join/[code]" options={{ title: 'Invitation' }} />
           <Stack.Screen name="local" options={{ title: 'Two players', gestureEnabled: false }} />
+          <Stack.Screen name="account" options={{ title: 'Your account' }} />
+          <Stack.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
+          <Stack.Screen name="sign-in" options={{ title: '' }} />
           <Stack.Screen name="settings" options={{ title: 'Board and pieces' }} />
         </Stack>
+        </AccountProvider>
       </SettingsProvider>
     </SafeAreaProvider>
   );
