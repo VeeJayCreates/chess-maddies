@@ -36,7 +36,8 @@ describe('shipped Stockfish', () => {
   });
 
   it('gives a promotion piece when it promotes', async () => {
-    const game = new StandardGame('8/P6k/8/8/8/8/8/K7 w - - 0 1');
+    // Any other move lets the king take the pawn, so waiting is never as good.
+    const game = new StandardGame('8/P1k5/8/8/8/8/8/K7 w - - 0 1');
     expect(await engine.bestMove(request(game, 8))).toMatch(/^a7a8[qr]$/);
   });
 
