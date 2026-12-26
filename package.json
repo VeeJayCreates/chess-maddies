@@ -8,6 +8,7 @@
   "scripts": {
     "mobile": "npm run start -w mobile",
     "web": "npm run web -w mobile",
+    "server": "npm run dev -w server",
     "test": "vitest run",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },

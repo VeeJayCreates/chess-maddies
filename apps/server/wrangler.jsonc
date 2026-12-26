@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chess-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  // Per visitor, per minute. Slows down anyone guessing room codes.
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  "vars": {
+    "WAITING_MS": "7200000", // an unanswered invitation: 2 hours
+    "IDLE_MS": "86400000", // an unfinished game with no moves: 24 hours
+    "KEEP_MS": "3600000", // a finished game, for a rematch: 1 hour
+    "CLAIM_MS": "120000", // opponent gone before you can claim the win: 2 minutes
+    "STALE_MS": "60000" // no ping for this long means the connection is dead
+  }
+}
