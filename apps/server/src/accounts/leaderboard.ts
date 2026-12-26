@@ -71,43 +71,25 @@ const cache = new Map<string, { at: number; rows: Row[] }>();
 const CACHE_MS = 30_000;
 
 /** You should see your own change at once, so a saved list that disagrees about you isn't reused. */
-async function isWrongAbout(rows: Row[], env: Env, user: User): Promise<boolean> {
-  const mine = await env.DB.prepare("SELECT rating, games, opponents FROM ratings WHERE user_id = ? AND mode = 'standard'")
-    .bind(user.id)
-    .first<{ rating: number; games: number; opponents: number }>();
+function isWrongAbout(rows: Row[], user: User): boolean {
   const shown = rows.find((r) => r.id === user.id);
-  if (shown) return user.city_id === null || shown.name !== user.username || shown.rating !== mine?.rating;
-  const qualifies = mine !== null && user.city_id !== null && mine.games >= 5 && mine.opponents >= 2;
-  return qualifies && (rows.length < LEADERBOARD_SIZE || mine.rating > rows.at(-1)!.rating);
+  if (shown) return user.city_id === null || shown.name !== user.username || shown.points !== user.points;
+  return user.city_id !== null && user.points > 0 && (rows.length < LEADERBOARD_SIZE || user.points > rows.at(-1)!.points);
 }
 
-/** Above this many players in a country, reading ratings from the top down finds 500 of them sooner. */
-const BIG_COUNTRY = 5000;
-
-/** The database charges for every row it looks at, so each query starts from whichever table is narrower. */
+/** The database charges for every row it looks at, so each list has an index in the right order. */
 async function topPlayers(env: Env, scope: LeaderboardScope, user: User): Promise<Row[]> {
   const places = scope === 'nearby' ? tilesAround(user.tile!) : scope === 'country' ? [user.country] : [];
   const where =
-    scope === 'nearby' ? `u.tile IN (${places.map(() => '?').join(',')})`
-    : scope === 'country' ? 'u.country = ?'
-    : 'u.city_id IS NOT NULL';
-  let fromPlace = scope === 'nearby';
-  if (scope === 'country') {
-    const found = await env.DB.prepare(`SELECT count(*) AS n FROM (SELECT 1 FROM users u WHERE ${where} LIMIT ${BIG_COUNTRY})`)
-      .bind(...places)
-      .first<number>('n');
-    fromPlace = (found ?? 0) < BIG_COUNTRY;
-  }
-  // CROSS JOIN makes SQLite read the tables in the order written.
-  const tables = fromPlace
-    ? 'users u CROSS JOIN ratings r ON r.user_id = u.id'
-    : 'ratings r CROSS JOIN users u ON u.id = r.user_id';
-  // The two limits are written out, not bound, so SQLite can use the ratings_listed index.
+    scope === 'nearby' ? `tile IN (${places.map(() => '?').join(',')})`
+    : scope === 'country' ? 'country = ?'
+    : 'city_id IS NOT NULL';
+  // The 0 is written out, not bound, so SQLite can use the indexes that leave out players without points.
   const { results } = await env.DB.prepare(
-    `SELECT u.id, u.username AS name, u.avatar, r.rating, r.wins, r.losses, r.draws
-     FROM ${tables}
-     WHERE r.mode = 'standard' AND r.games >= 5 AND r.opponents >= 2 AND ${where}
-     ORDER BY r.rating DESC, r.games DESC LIMIT ${LEADERBOARD_SIZE}`,
+    `SELECT u.id, u.username AS name, u.avatar, u.points, r.rating
+     FROM (SELECT id, username, avatar, points FROM users WHERE ${where} AND points > 0 ORDER BY points DESC LIMIT ${LEADERBOARD_SIZE}) u
+     LEFT JOIN ratings r ON r.user_id = u.id AND r.mode = 'standard'
+     ORDER BY u.points DESC`,
   )
     .bind(...places)
     .all<Row>();
@@ -122,7 +104,7 @@ export async function leaderboard(request: Request, env: Env, user: User): Promi
   const place = scope === 'nearby' ? user.tile : scope === 'country' ? user.country : null;
   const key = `${scope}:${place}`;
   let list = cache.get(key);
-  if (!list || Date.now() - list.at > CACHE_MS || (await isWrongAbout(list.rows, env, user))) {
+  if (!list || Date.now() - list.at > CACHE_MS || isWrongAbout(list.rows, user)) {
     list = { at: Date.now(), rows: await topPlayers(env, scope, user) };
     if (cache.size > 200) cache.clear();
     cache.set(key, list);

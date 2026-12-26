@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { recordGame, type FinishedGame } from '../src/accounts/results';
@@ -15,6 +15,7 @@ class FakeD1 {
         const row = this.db.prepare(sql).get(...args) as Record<string, unknown> | undefined;
         return row ? (column ? row[column] : row) : null;
       },
+      all: async () => ({ results: this.db.prepare(sql).all(...args) }),
       runNow: () => this.db.prepare(sql).run(...args),
     });
     return make([]);
@@ -42,7 +43,8 @@ describe('recording results', () => {
 
   beforeEach(() => {
     d1 = new FakeD1();
-    d1.db.exec(readFileSync(new URL('../migrations/0001_accounts.sql', import.meta.url), 'utf8'));
+    const folder = new URL('../migrations/', import.meta.url);
+    for (const file of readdirSync(folder).sort()) d1.db.exec(readFileSync(new URL(file, folder), 'utf8'));
     for (const id of ['a', 'b']) d1.db.prepare("INSERT INTO users (id, username, avatar, created_at) VALUES (?, ?, 'n1', 0)").run(id, id);
   });
 
@@ -50,6 +52,8 @@ describe('recording results', () => {
     const first = await recordGame(env(), game);
     expect(await recordGame(env(), game)).toEqual(first);
     expect(ratings()).toEqual([{ user_id: 'a', rating: 1220, games: 1 }, { user_id: 'b', rating: 1180, games: 1 }]);
+    expect(first.points).toEqual({ w: 50, b: 0 });
+    expect(d1.db.prepare('SELECT points FROM users ORDER BY id').all().map((r) => r.points)).toEqual([50, 0]);
   });
   it('changes nothing if saving fails half way, and works on the next try', async () => {
     d1.failBatch = true;
@@ -60,7 +64,7 @@ describe('recording results', () => {
   });
   it('still stores a game whose player deleted their account', async () => {
     d1.db.exec("DELETE FROM users WHERE id = 'b'");
-    expect(await recordGame(env(), game)).toEqual({ white: null, black: null, unrated: null });
+    expect(await recordGame(env(), game)).toEqual({ white: null, black: null, unrated: null, points: null });
     expect(d1.db.prepare('SELECT white_id, black_id, rated FROM games').get()).toMatchObject({ white_id: 'a', black_id: null, rated: 0 });
   });
   it('allows more games between the same people after a day', async () => {

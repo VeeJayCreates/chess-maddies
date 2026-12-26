@@ -12,13 +12,14 @@ export interface User {
   city_id: number | null;
   tile: number | null;
   country: string | null;
+  points: number;
 }
 
 export async function signedInUser(request: Request, env: Env): Promise<User | null> {
   const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization') ?? '')?.[1];
   if (!token) return null;
   return env.DB.prepare(
-    `SELECT u.id, u.username, u.avatar, u.email, u.city_id, u.tile, u.country
+    `SELECT u.id, u.username, u.avatar, u.email, u.city_id, u.tile, u.country, u.points
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`,
   )
     .bind(await hash(token), Date.now())
@@ -83,6 +84,7 @@ export async function describeUser(env: Env, user: User): Promise<Me> {
     username: user.username,
     avatar: user.avatar,
     email: user.email,
+    points: user.points,
     stats: { standard: await statsOf(env, user.id, 'standard') },
     city,
   };

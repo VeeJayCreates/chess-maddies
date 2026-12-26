@@ -1,4 +1,4 @@
-import type { GameRecord, LeaderboardEntry, Me } from '@chess/core';
+import { DAILY_COMPUTER_POINTS, type GameRecord, type LeaderboardEntry, type Me } from '@chess/core';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -8,16 +8,18 @@ const PUNE = 1259229;
 const MUMBAI = 1275339;
 const LONDON = 2643743;
 
-/** 600 players in Pune, one stronger in London, one stronger still in Pune who isn't ready to be listed. */
+/** 600 players in Pune, one stronger in London, one in Pune with no points, one who isn't sharing a city. */
 const CROWD = `
 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 600)
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at)
 SELECT 'crowd' || i, 'Crowd' || i, 'n1', c.id, c.tile, c.country, 0 FROM n, cities c WHERE c.id = ${PUNE};
-INSERT INTO ratings (user_id, mode, rating, games, wins, opponents) SELECT id, 'standard', 1000 + CAST(substr(id, 6) AS INTEGER), 9, 5, 3 FROM users;
+UPDATE users SET points = 1000 + CAST(substr(id, 6) AS INTEGER);
+INSERT INTO ratings (user_id, mode, rating, games) SELECT id, 'standard', 1300, 9 FROM users;
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at) SELECT 'far', 'Londoner', 'k0', id, tile, country, 0 FROM cities WHERE id = ${LONDON};
 INSERT INTO users (id, username, avatar, city_id, tile, country, created_at) SELECT 'new', 'TooNew', 'k0', id, tile, country, 0 FROM cities WHERE id = ${PUNE};
 INSERT INTO users (id, username, avatar, created_at) VALUES ('hidden', 'NotSharing', 'k0', 0);
-INSERT INTO ratings (user_id, mode, rating, games, wins, opponents) VALUES ('far', 'standard', 2500, 9, 5, 3), ('new', 'standard', 2700, 4, 4, 2), ('hidden', 'standard', 2800, 9, 5, 3);`;
+UPDATE users SET points = 2500 WHERE id = 'far';
+UPDATE users SET points = 2800 WHERE id = 'hidden';`;
 
 describe('accounts, ratings and leaderboards', () => {
   // Stands in for Google. The "code" it's given is the identity to return.
@@ -183,6 +185,63 @@ describe('accounts, ratings and leaderboards', () => {
     expect((await me(ben)).stats.standard).toMatchObject({ games: 3, wins: 1, losses: 2, opponents: 1 });
   }, 15_000);
 
+  describe('points', () => {
+    const add = (token: string, game: object) => server.call('POST', '/me/computer-games', token, game);
+    const won = (n: number, more: object = {}) => ({
+      id: n.toString(16).padStart(16, '0'), mode: 'standard', level: 8, you: 'b', moves: MATE.split(' '), endedAt: Date.now(), ...more,
+    });
+
+    it('counts a win against the computer once, and only with a real result', async () => {
+      const dan = await server.signIn('dan@example.com');
+      expect((await me(dan)).points).toBe(0);
+      expect(await (await add(dan, won(1))).json()).toMatchObject({ points: 80, me: { points: 80 } });
+      expect(await (await add(dan, won(1))).json()).toMatchObject({ points: 80, me: { points: 80 } });
+      expect(await (await add(dan, won(2, { you: 'w' }))).json()).toMatchObject({ points: 0, me: { points: 80 } });
+      for (const bad of [{ moves: ['e2e4'] }, { moves: ['e2e5'] }, { moves: ['hello'] }, { level: 9 }, { mode: 'mini' }, { id: 'x' }, { endedAt: Date.now() + 1e9 }]) {
+        expect((await add(dan, won(3, bad))).status, JSON.stringify(bad)).toBe(400);
+      }
+      expect((await add('f'.repeat(64), won(4))).status).toBe(401);
+    });
+
+    it('stops counting computer games at the daily limit', async () => {
+      const eve = await server.signIn('eve@example.com');
+      const got: number[] = [];
+      for (let n = 0; n < 8; n++) got.push(((await (await add(eve, won(n))).json()) as { points: number }).points);
+      expect(got).toEqual([80, 80, 80, 80, 80, 80, 20, 0]);
+      expect((await me(eve)).points).toBe(DAILY_COMPUTER_POINTS);
+      // Another day has its own limit.
+      expect(await (await add(eve, won(20, { endedAt: Date.now() - 2 * 86_400_000 }))).json()).toMatchObject({ points: 80 });
+    });
+
+    it('keeps what a guest earns online until they sign in, and hands it over once', async () => {
+      const table = await server.pair();
+      await finish(table, MATE);
+      await table.black.until((r) => r.points === 50);
+      await table.white.until((r) => r.points === 0);
+      const [fay, gus] = [await server.signIn('fay@example.com'), await server.signIn('gus@example.com')];
+      const claim = async (token: string) => (await (await server.call('POST', '/me/claim', token, { key: table.keys[1] })).json()) as Me;
+      expect((await claim(fay)).points).toBe(50);
+      expect((await claim(fay)).points).toBe(50);
+      expect((await claim(gus)).points).toBe(0);
+      expect((await server.call('POST', '/me/claim', gus, { key: 'nope' })).status).toBe(400);
+    });
+
+    it('counts casual games for people with accounts, and three a day between the same two', async () => {
+      const [hal, ivy] = [await server.signIn('hal@example.com'), await server.signIn('ivy@example.com')];
+      const table = await server.pair([hal, ivy]);
+      for (const game of [1, 2, 3, 4]) {
+        const seats = game % 2 ? table : { white: table.black, black: table.white };
+        await finish(seats, MATE);
+        await seats.black.until((r) => r.game === game && r.points === (game < 4 ? 50 : 0));
+        if (game < 4) {
+          for (const c of [table.white, table.black]) c.send({ t: 'rematch', game });
+          await Promise.all([table.white, table.black].map((c) => c.until((r) => r.game === game + 1)));
+        }
+      }
+      expect([(await me(hal)).points, (await me(ivy)).points]).toEqual([50, 100]);
+    }, 15_000);
+  });
+
   it('finds cities by name and by rough position', async () => {
     const search = async (q: string) =>
       ((await (await server.call('GET', `/cities?q=${encodeURIComponent(q)}`)).json()) as { cities: { name: string; country: string }[] }).cities;
@@ -200,10 +259,10 @@ describe('accounts, ratings and leaderboards', () => {
     expect(((await (await server.call('PUT', '/me/city', cat, { cityId: MUMBAI })).json()) as Me).city).toMatchObject({ name: 'Mumbai' });
     const nearby = await board(cat, 'nearby');
     expect(nearby).toHaveLength(500);
-    expect(nearby[0]).toEqual({ rank: 1, name: 'Crowd600', avatar: 'n1', rating: 1600, wins: 5, losses: 0, draws: 0, you: false });
+    expect(nearby[0]).toEqual({ rank: 1, name: 'Crowd600', avatar: 'n1', points: 1600, rating: 1300, you: false });
     expect(nearby.at(-1)).toMatchObject({ rank: 500, name: 'Crowd101' });
     const world = await board(cat, 'world');
-    expect(world[0]!.name).toBe('Londoner');
+    expect(world[0]).toMatchObject({ name: 'Londoner', rating: null });
     expect(world.some((e) => e.name === 'TooNew' || e.name === 'NotSharing')).toBe(false);
     expect((await board(cat, 'country'))[0]!.name).toBe('Crowd600');
     expect((await server.call('DELETE', '/me/city', cat)).status).toBe(200);

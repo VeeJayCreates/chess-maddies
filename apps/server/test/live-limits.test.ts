@@ -4,7 +4,11 @@ import { LiveServer, newKey, sleep, TestClient } from './live-server';
 
 describe('expiry, dead connections and restarts', () => {
   const server = new LiveServer({ WAITING_MS: 1500, IDLE_MS: 60_000, KEEP_MS: 1000, STALE_MS: 1200 });
-  beforeAll(() => server.start(), 40_000);
+  beforeAll(async () => {
+    // A finished room stays until its result is saved, so it needs the database to go away on time.
+    await server.migrate();
+    await server.start();
+  }, 60_000);
   afterAll(() => server.stop());
 
   it('removes an invitation nobody accepts', async () => {

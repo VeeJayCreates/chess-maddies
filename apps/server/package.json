@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit && tsc -p test"
   },
   "dependencies": {
-    "@chess/core": "*"
+    "@chess/core": "*",
+    "@chess/mini": "*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",

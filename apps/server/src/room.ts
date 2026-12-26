@@ -231,6 +231,7 @@ export class Room {
       rated: this.started ? this.isRated() : d.rated,
       ratingChange: mine && theirs ? { you: mine, opponent: theirs } : null,
       unrated: d.recorded?.unrated ?? null,
+      points: d.recorded ? (d.recorded.points?.[this.colorOf(seat)] ?? 0) : null,
     };
   }
 
@@ -245,14 +246,15 @@ export class Room {
   }
 
   private queueRecord(now: number) {
-    const { accounts, whiteSeat } = this.data;
+    const { accounts, players, whiteSeat } = this.data;
     const result = this.game.result();
-    if (!result.over || (!accounts[0] && !accounts[1])) return;
+    if (!result.over) return;
     this.data.outbox.push({
       id: this.gameId(),
       mode: 'standard',
       white: accounts[whiteSeat]?.id ?? null,
       black: accounts[other(whiteSeat)]?.id ?? null,
+      phones: { w: players[whiteSeat]!, b: players[other(whiteSeat)]! },
       winner: result.winner,
       reason: result.reason,
       moves: this.data.game.moves,

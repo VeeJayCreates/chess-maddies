@@ -1,6 +1,7 @@
 import { AVATAR, USERNAME, type Color, type EndReason, type GameRecord } from '@chess/core';
 import type { Env } from '../env';
 import { fail, hash, json, readBody } from '../http';
+import { ownerOfUser } from './points';
 import { describeUser, type User } from './users';
 
 export async function changeProfile(request: Request, env: Env, user: User): Promise<Response> {
@@ -20,6 +21,7 @@ export async function changeProfile(request: Request, env: Env, user: User): Pro
 export async function deleteAccount(env: Env, user: User): Promise<Response> {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM login_codes WHERE email = ?').bind(user.email),
+    env.DB.prepare('DELETE FROM points WHERE owner = ?').bind(ownerOfUser(user.id)),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
   ]);
   return json({ ok: true });

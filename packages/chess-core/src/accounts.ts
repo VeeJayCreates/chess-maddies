@@ -11,9 +11,6 @@ export const AVATAR = /^[kqrbnp][0-5]$/;
 export const RATED_MIN_PLIES = 10;
 /** Rated games between the same two people in 24 hours. The rest are casual. */
 export const RATED_PAIR_LIMIT = 3;
-/** What it takes to appear on a leaderboard. */
-export const LISTED_MIN_GAMES = 5;
-export const LISTED_MIN_OPPONENTS = 2;
 export const LEADERBOARD_SIZE = 500;
 
 export interface PlayerCard {
@@ -48,6 +45,8 @@ export interface Me {
   username: string;
   avatar: string;
   email: string | null;
+  /** From every finished game, unlike the rating. */
+  points: number;
   stats: Record<RatingMode, Stats>;
   /** Set only while the player has chosen to appear on leaderboards. */
   city: City | null;
@@ -70,10 +69,9 @@ export interface LeaderboardEntry {
   rank: number;
   name: string;
   avatar: string;
-  rating: number;
-  wins: number;
-  losses: number;
-  draws: number;
+  points: number;
+  /** Null until they have played a rated game. */
+  rating: number | null;
   you: boolean;
 }
 

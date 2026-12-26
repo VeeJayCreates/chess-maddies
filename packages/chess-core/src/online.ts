@@ -61,6 +61,8 @@ export interface RoomView {
   ratingChange: { you: RatingChange; opponent: RatingChange } | null;
   /** Why a rated game didn't count after all. */
   unrated: UnratedReason | null;
+  /** Points you earned, once the finished game has been recorded. */
+  points: number | null;
 }
 
 export type JoinError = 'not-found' | 'full' | 'busy' | 'bad-request';

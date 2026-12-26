@@ -13,8 +13,8 @@ export const json = (data: unknown, status = 200) =>
 export const fail = (error: JoinError | AccountError, status: number) => json({ error }, status);
 
 /** Reads a small JSON object, or returns null. */
-export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
-  if (Number(request.headers.get('content-length') ?? Infinity) > 1000) return null;
+export async function readBody(request: Request, limit = 1000): Promise<Record<string, unknown> | null> {
+  if (Number(request.headers.get('content-length') ?? Infinity) > limit) return null;
   const body = await request.json().catch(() => null);
   return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
 }
