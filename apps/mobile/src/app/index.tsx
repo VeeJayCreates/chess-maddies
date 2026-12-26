@@ -7,6 +7,7 @@ import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { levelById } from '../engine/levels';
 import { ComputerGame, type SavedComputerGame } from '../game/computer-game';
+import { LocalGame, type SavedLocalGame } from '../game/local-game';
 import { useSettings } from '../storage/SettingsProvider';
 import { KEYS, load } from '../storage/storage';
 import { space, ui } from '../theme/ui';
@@ -15,6 +16,7 @@ export default function Home() {
   const { boardTheme, pieceTheme } = useSettings();
   const { width, height } = useWindowDimensions();
   const [saved, setSaved] = useState<ComputerGame | null>(null);
+  const [localWaiting, setLocalWaiting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -23,6 +25,10 @@ export default function Home() {
         const game = s && ComputerGame.restore(s);
         const state = game?.getState().snapshot;
         if (current) setSaved(game && state && !state.result.over && state.moves.length > 0 ? game : null);
+      });
+      load<SavedLocalGame>(KEYS.localGame).then((s) => {
+        const state = LocalGame.restore(s)?.getState().snapshot;
+        if (current) setLocalWaiting(!!state && !state.result.over && state.moves.length > 0);
       });
       return () => {
         current = false;
@@ -63,6 +69,10 @@ export default function Home() {
             kind={saved ? 'plain' : 'primary'}
             label={saved ? 'New game against the computer' : 'Play the computer'}
             onPress={() => router.push('/computer')}
+          />
+          <Button
+            label={localWaiting ? 'Continue two-player game' : 'Two players on this device'}
+            onPress={() => router.push('/local')}
           />
           <Button label="Board and pieces" onPress={() => router.push('/settings')} />
         </View>

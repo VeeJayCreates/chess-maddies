@@ -21,6 +21,7 @@ export default function RootLayout() {
           <Stack.Screen name="computer/index" options={{ title: 'Play the computer' }} />
           {/* Swiping back would fight with dragging pieces. */}
           <Stack.Screen name="computer/game" options={{ title: '', gestureEnabled: false }} />
+          <Stack.Screen name="local" options={{ title: 'Two players', gestureEnabled: false }} />
           <Stack.Screen name="settings" options={{ title: 'Board and pieces' }} />
         </Stack>
       </SettingsProvider>

@@ -7,7 +7,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 | Phase | State |
 |---|---|
 | 2. Board, rules, offline computer play | Done; airplane mode and Maximum level still to check on a phone |
-| 3. Two players on one device | Not started |
+| 3. Two players on one device | Done; not yet tried on a phone |
 | 4. Online play | Not started |
 | 5. Accounts, ratings, leaderboard | Not started |
 | 6. Mini Chess | Not started |
@@ -19,7 +19,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 - `apps/mobile`: the Expo app.
   - `src/app`: screens (Expo Router)
   - `src/engine`: Stockfish connection and difficulty levels
-  - `src/game`: game against the computer, and piece tracking for animation
+  - `src/game`: game modes, and piece tracking for animation
   - `assets/engine/engine.html`: generated page holding Stockfish
 
 ## Running it
