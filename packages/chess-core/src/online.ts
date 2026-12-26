@@ -65,5 +65,5 @@ export interface RoomView {
 
 export type JoinError = 'not-found' | 'full' | 'busy' | 'bad-request';
 
-/** Close codes that mean "don't reconnect". */
-export const CLOSE = { replaced: 4001, stale: 4002, badKey: 4403, gone: 4404 } as const;
+/** Why the server closed a connection. The app reconnects after `stale` and `flood`, not the others. */
+export const CLOSE = { replaced: 4001, stale: 4002, flood: 4008, badKey: 4403, gone: 4404 } as const;

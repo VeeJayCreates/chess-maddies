@@ -7,6 +7,8 @@ import { other, Room, type Account, type RoomData, type Seat } from './room';
 
 const ROOM = 'room';
 const RETRY_MS = 30_000;
+/** Far more than anyone playing would send. */
+const FLOOD = { messages: 40, perMs: 10_000 };
 const GIVE_UP_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -17,6 +19,7 @@ const GIVE_UP_MS = 24 * 60 * 60 * 1000;
 export class GameRoom extends DurableObject<Env> {
   private room: Room | null = null;
   private recording = false;
+  private counts = new WeakMap<WebSocket, { since: number; n: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -69,6 +72,7 @@ export class GameRoom extends DurableObject<Env> {
     const room = this.load();
     const seat = this.seatOf(ws);
     if (!room || seat === null) return dismiss(ws, CLOSE.gone);
+    if (this.isFlooding(ws)) return dismiss(ws, CLOSE.flood);
     const message = parseMessage(raw);
     if (!message) return send(ws, { t: 'rejected', reason: 'bad-message' });
 
@@ -129,6 +133,13 @@ export class GameRoom extends DurableObject<Env> {
     } finally {
       this.recording = false;
     }
+  }
+
+  private isFlooding(ws: WebSocket): boolean {
+    const now = Date.now();
+    let count = this.counts.get(ws);
+    if (!count || now - count.since > FLOOD.perMs) this.counts.set(ws, (count = { since: now, n: 0 }));
+    return ++count.n > FLOOD.messages;
   }
 
   private disconnected(ws: WebSocket) {

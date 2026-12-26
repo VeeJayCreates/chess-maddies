@@ -1,12 +1,12 @@
 import {
+  LiveGame,
   otherColor,
   parseUci,
-  StandardGame,
   type ClientMessage,
   type Color,
+  type LiveGameData,
   type PlayerCard,
   type RoomView,
-  type SavedGame,
   type SideChoice,
 } from '@chess/core';
 import type { FinishedGame, RecordedGame } from './accounts/results';
@@ -40,7 +40,7 @@ export interface RoomData {
   rated: boolean;
   whiteSeat: Seat;
   gameNumber: number;
-  game: SavedGame;
+  game: LiveGameData;
   drawOffer: Seat | null;
   /** Move count at each seat's last draw offer: one offer per position. */
   offeredAt: [number, number];
@@ -61,15 +61,13 @@ export type Outcome = 'changed' | 'ignored' | 'closed' | { rejected: string };
  * about sockets or storage, and is told the time, so every rule can be tested directly.
  */
 export class Room {
-  private game: StandardGame;
+  private game: LiveGame;
 
   constructor(
     readonly data: RoomData,
     private readonly timeouts: Timeouts,
   ) {
-    const game = StandardGame.restore(data.game);
-    if (!game) throw new Error(`Room ${data.code} holds a damaged game`);
-    this.game = game;
+    this.game = new LiveGame(data.game);
   }
 
   static create(
@@ -92,7 +90,7 @@ export class Room {
         rated: rated && account !== null,
         whiteSeat: color === 'w' ? 0 : 1,
         gameNumber: 1,
-        game: new StandardGame().save(),
+        game: new LiveGame().data,
         drawOffer: null,
         offeredAt: [-1, -1],
         rematch: [false, false],
@@ -181,7 +179,6 @@ export class Room {
         }
         break;
     }
-    this.data.game = this.game.save();
     this.data.lastActivity = now;
     if (this.game.result().over) {
       this.data.endedAt = now;
@@ -258,7 +255,7 @@ export class Room {
       black: accounts[other(whiteSeat)]?.id ?? null,
       winner: result.winner,
       reason: result.reason,
-      moves: this.game.uciMoves,
+      moves: this.data.game.moves,
       rated: this.isRated(),
       endedAt: now,
     });
@@ -282,11 +279,11 @@ export class Room {
   }
 
   private startRematch(now: number) {
-    this.game = new StandardGame();
+    this.game = new LiveGame();
     Object.assign(this.data, {
       whiteSeat: other(this.data.whiteSeat),
       gameNumber: this.data.gameNumber + 1,
-      game: this.game.save(),
+      game: this.game.data,
       drawOffer: null,
       offeredAt: [-1, -1],
       rematch: [false, false],

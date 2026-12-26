@@ -125,6 +125,17 @@ describe('online play between separate clients', () => {
     await black.until((r) => r.moves.length === 1);
   });
 
+  it('cuts off a client that floods the room, without hurting the game', async () => {
+    const { code, keys, white, black } = await server.pair();
+    for (let i = 0; i < 60; i++) white.send({ t: 'resign', game: 99 });
+    await white.closed();
+    expect(white.closeCode).toBe(CLOSE.flood);
+    const back = new TestClient(server.url, code, keys[0]);
+    await back.until(() => true);
+    back.move('e2e4');
+    await black.until((r) => r.moves.length === 1);
+  });
+
   it('slows down someone guessing room codes', async () => {
     const guess = () => server.call('POST', '/rooms/ZZZZZZ/join', undefined, { key: newKey() }, '8.8.8.8');
     const statuses = (await Promise.all(Array.from({ length: 300 }, guess))).map((r) => r.status);
