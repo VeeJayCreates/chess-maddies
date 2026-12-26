@@ -7,7 +7,7 @@
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
   // After creating the database, put its id here. See README.md.
   "d1_databases": [
-    { "binding": "DB", "database_name": "chess", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "chess", "database_id": "f2214978-82d7-4635-902e-943311a2d793", "migrations_dir": "migrations" }
   ],
   // Daily clean-up of expired sign-ins.
   "triggers": { "crons": ["17 3 * * *"] },

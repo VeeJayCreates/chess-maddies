@@ -12,13 +12,16 @@
 | Accounts and ratings | Sign-in, attempt limits, rated-game rules, leaderboards, deletion. Google and Brevo were stand-ins |
 | Screens | Played through in a browser, online play with two separate players; also at 360 by 640 |
 | Phone | Playing the computer, on one Android 14 phone through Expo Go |
-| Builds | Android bundle exports (3.1 MB of code); server deploy dry run passes (133 KB) |
+| Builds | Android bundle exports (3.1 MB of code); the server deploys |
+| Live server | 10 full games at once from one PC: illegal move, a pause, a dropped connection, resignation |
 
 ## Measured
 
 - **Load:** 100 online games at once, 4,000 moves, on one PC that ran both the players and the server.
   Every game finished. Half the moves arrived within 0.5 s and 95% within 0.72 s. This shows nothing
   breaks; it doesn't predict speed on Cloudflare.
+- **Live server:** half the moves reached the opponent within 81 ms and 95% within 102 ms. The first move
+  after 15 quiet seconds took the same. For about a minute after the first deployment some requests failed.
 - **Long games:** the server used to replay the whole game when a room woke, 38 ms at 200 moves and
   102 ms at 400, over the free plan's 10 ms limit. It now loads the current position instead; a test
   keeps that under 5 ms.
@@ -27,7 +30,8 @@
 
 ## Not tested
 
-- Anything deployed: Cloudflare, real email, real Google sign-in
+- Accounts, ratings and leaderboards on the live server, as no sign-in method is set up there yet
+- Real email and real Google sign-in
 - Two physical phones, mobile data, and switching between Wi-Fi and mobile data
 - On a phone: everything added since computer play, including the location button and sharing an invitation
 - iPhone, slower phones, airplane mode, the Maximum level on a phone, and screen readers

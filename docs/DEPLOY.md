@@ -1,13 +1,18 @@
 # Setting up and deploying
 
-Nothing here has been run against a real Cloudflare account yet, only locally and as a dry run.
+The server is live at `https://chess-server.ercess.workers.dev`, with its database in Asia-Pacific.
 
-## Server
+To release a change, run `npm run deploy -w server`. If there are new files in `apps/server/migrations`,
+run `npm run migrate -w server` first.
+
+## Server, from nothing
+
+Only needed for a new account. Steps 1 to 4 are done.
 
 You need a Cloudflare account; the free plan is enough to start.
 
 1. `cd apps/server`, then `npx wrangler login`.
-2. `npx wrangler d1 create chess`. Put the id it prints in `wrangler.jsonc`, replacing the zeros.
+2. `npx wrangler d1 create chess`. Put the id it prints in `wrangler.jsonc`, replacing the one there.
 3. `npm run migrate` creates the tables and the city list.
 4. `npm run deploy` prints the server's address.
 5. Open `<address>/config`. It lists which sign-in methods are on.
@@ -32,7 +37,7 @@ does not undo database migrations.
 
 1. Choose a permanent package name and set `android.package` (and `ios.bundleIdentifier`) in
    `apps/mobile/app.json`. It can't be changed after the first store upload.
-2. Put the server's address in both places in `apps/mobile/eas.json`.
+2. The server's address is in both places in `apps/mobile/eas.json`. Change it there if it moves.
 3. `cd apps/mobile`, `npx eas-cli login`, then `npx eas-cli build -p android --profile preview` for an
    APK to install directly, or `--profile production` for the Play Store.
 

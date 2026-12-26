@@ -9,13 +9,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_SERVER_URL": "https://REPLACE-ME.workers.dev"
+        "EXPO_PUBLIC_SERVER_URL": "https://chess-server.ercess.workers.dev"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_SERVER_URL": "https://REPLACE-ME.workers.dev"
+        "EXPO_PUBLIC_SERVER_URL": "https://chess-server.ercess.workers.dev"
       }
     }
   }

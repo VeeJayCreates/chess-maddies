@@ -8,7 +8,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 |---|---|
 | 2. Board, rules, offline computer play | Done; airplane mode and Maximum level still to check on a phone |
 | 3. Two players on one device | Done; not yet tried on a phone |
-| 4. Online play | Done locally; not yet deployed or tried between two phones |
+| 4. Online play | Live; not yet tried between two phones |
 | 5. Accounts, ratings, leaderboard | Done locally; Google and email sign-in need your own keys |
 | 6. Mini Chess | Done; not yet tried on a phone |
 | 7. Hardening and release | Done locally; what's left needs you, see the release checklist |

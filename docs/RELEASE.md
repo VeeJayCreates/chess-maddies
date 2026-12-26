@@ -4,7 +4,8 @@
 
 ## Before testing with friends
 
-- [ ] Deploy the server and build a preview APK ([DEPLOY.md](DEPLOY.md))
+- [x] Deploy the server
+- [ ] Build a preview APK ([DEPLOY.md](DEPLOY.md))
 - [ ] Play an online game between two phones, one on mobile data
 - [ ] Try airplane mode, the Maximum level, the location button and sharing an invitation
 
@@ -13,6 +14,7 @@
 - [ ] **Decide on Stockfish's licence.** It is GPL-3.0. Either publish this app's source under a
       compatible licence, or replace the engine. App Store terms are widely seen as conflicting with
       the GPL. Get legal advice if unsure.
+- [ ] Put the server on your own domain. The address is built into the app, so changing it later means an update
 - [ ] Choose the app's name and permanent package name
 - [ ] Finish and publish the [privacy policy](PRIVACY-POLICY.md), and link it in the app
 - [ ] Fill in the Play Store data safety form: email, approximate location, game history
