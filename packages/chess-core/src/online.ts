@@ -1,4 +1,5 @@
 // What the app and the server say to each other. Both import it, so they can't disagree.
+import type { PlayerCard, RatingChange, UnratedReason } from './accounts';
 import type { Color, SavedGame } from './types';
 
 /** No 0/O or 1/I/L, so codes survive being read out loud. */
@@ -53,6 +54,13 @@ export interface RoomView {
   /** You have already offered a draw in this position. */
   drawOffered: boolean;
   rematch: { you: boolean; opponent: boolean };
+  /** Null for someone playing without an account. */
+  players: { you: PlayerCard | null; opponent: PlayerCard | null };
+  rated: boolean;
+  /** How the finished game changed the ratings, once it has been recorded. */
+  ratingChange: { you: RatingChange; opponent: RatingChange } | null;
+  /** Why a rated game didn't count after all. */
+  unrated: UnratedReason | null;
 }
 
 export type JoinError = 'not-found' | 'full' | 'busy' | 'bad-request';
