@@ -1,0 +1,19 @@
+{
+  "name": "chess",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "mobile": "npm run start -w mobile",
+    "web": "npm run web -w mobile",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "stockfish": "^19.0.2",
+    "vitest": "^5.1.2"
+  }
+}
