@@ -35,6 +35,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit && tsc -p test",
+    "build:licences": "node scripts/build-licences.mjs",
     "build:engine": "node scripts/build-engine-page.mjs"
   },
   "private": true

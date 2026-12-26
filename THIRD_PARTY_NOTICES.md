@@ -7,7 +7,7 @@
 | chess.js | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 
 Distributing the app means distributing Stockfish, so its licence text and matching source code must
-be offered to users. The app does not show these notices yet; that is required before release.
+be offered to users. The app shows these notices and licence texts under Board and pieces, Licences.
 
 ## City names
 

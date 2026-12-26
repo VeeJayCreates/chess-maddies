@@ -1,8 +1,10 @@
 import { StandardGame } from '@chess/core';
+import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Board } from '../components/Board';
+import { Button } from '../components/Button';
 import { PieceIcon } from '../components/PieceIcon';
 import { useSettings } from '../storage/SettingsProvider';
 import { BOARD_THEMES, PIECE_THEMES } from '../theme/board-themes';
@@ -71,6 +73,7 @@ export default function SettingsScreen() {
             </Pressable>
           ))}
         </View>
+        <Button label="Licences" onPress={() => router.push('/licences')} />
       </ScrollView>
     </SafeAreaView>
   );

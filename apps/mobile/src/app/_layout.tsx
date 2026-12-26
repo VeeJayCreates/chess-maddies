@@ -1,9 +1,21 @@
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountProvider } from '../account/AccountProvider';
+import { Message } from '../components/Message';
 import { SettingsProvider } from '../storage/SettingsProvider';
 import { ui } from '../theme/ui';
+
+/** Shown instead of a blank screen if something unexpected breaks. Games are saved after every move. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  console.error(error);
+  return (
+    <View style={{ flex: 1, backgroundColor: ui.bg }}>
+      <Message title="Something went wrong" detail="Your games are saved." actions={[['Try again', retry]]} />
+    </View>
+  );
+}
 
 export default function RootLayout() {
   return (
@@ -32,6 +44,7 @@ export default function RootLayout() {
           <Stack.Screen name="account" options={{ title: 'Your account' }} />
           <Stack.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
           <Stack.Screen name="sign-in" options={{ title: '' }} />
+          <Stack.Screen name="licences" options={{ title: 'Licences' }} />
           <Stack.Screen name="settings" options={{ title: 'Board and pieces' }} />
         </Stack>
         </AccountProvider>
