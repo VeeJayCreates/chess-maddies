@@ -1,0 +1,34 @@
+# Testing report
+
+26 December 2026. `npm test` runs everything except the load test (`LOAD=1 npx vitest run load`).
+
+| Area | How it was checked |
+|---|---|
+| Standard rules | Published move counts, plus castling, en passant, promotion and every kind of draw |
+| Server's copy of the rules | Same position and result as the full version after every move of 10 random games |
+| Mini Chess rules | Every legal move and result matched Fairy-Stockfish through 400 random games |
+| Mini Chess levels | Medium beat Easy 92%. Hard scored 39 of 45 against Medium, at 0.2 s a move |
+| Online play | Real connections to a local server: joining, illegal and out-of-turn moves, draws, lost connections, rematches, flooding |
+| Accounts and ratings | Sign-in, attempt limits, rated-game rules, leaderboards, deletion. Google was a stand-in |
+| Screens | Played through in a browser, online play with two separate players; also at 360 by 640 |
+| Phone | Playing the computer, on one Android 14 phone through Expo Go |
+| Builds | Android bundle exports (3.1 MB of code); server deploy dry run passes (133 KB) |
+
+## Measured
+
+- **Load:** 100 online games at once, 4,000 moves, on one PC that ran both the players and the server.
+  Every game finished. Half the moves arrived within 0.5 s and 95% within 0.72 s. This shows nothing
+  breaks; it doesn't predict speed on Cloudflare.
+- **Long games:** the server used to replay the whole game when a room woke, 38 ms at 200 moves and
+  102 ms at 400, over the free plan's 10 ms limit. It now loads the current position instead; a test
+  keeps that under 5 ms.
+- **Leaderboards** with 100,000 made-up players: Nearby fell from 128 ms to under 1 ms, and reads only
+  players in the area.
+
+## Not tested
+
+- Anything deployed: Cloudflare, real email, real Google sign-in
+- Two physical phones, mobile data, and switching between Wi-Fi and mobile data
+- On a phone: everything added since computer play, including the location button and sharing an invitation
+- iPhone, slower phones, airplane mode, the Maximum level on a phone, and screen readers
+- An installed build. Only Expo Go was used

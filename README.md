@@ -11,7 +11,15 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 | 4. Online play | Done locally; not yet deployed or tried between two phones |
 | 5. Accounts, ratings, leaderboard | Done locally; Google and email sign-in need your own keys |
 | 6. Mini Chess | Done; not yet tried on a phone |
-| 7. Hardening and release | Not started |
+| 7. Hardening and release | Done locally; what's left needs you, see the release checklist |
+
+## Documents
+
+- [Setting up and deploying](docs/DEPLOY.md), including every setting
+- [Testing report](docs/TESTING.md)
+- [Monthly cost estimate](docs/COSTS.md)
+- [Release checklist and known limits](docs/RELEASE.md)
+- [Privacy policy draft](docs/PRIVACY-POLICY.md)
 
 ## Layout
 
@@ -40,11 +48,8 @@ npm run typecheck
 ```
 
 In development the app looks for the server on the same computer, so a phone on the same Wi-Fi can
-play online with no setup. Real builds need its address:
-
-| Variable | Where | Meaning |
-|---|---|---|
-| `EXPO_PUBLIC_SERVER_URL` | app build | Server address, such as `https://chess-server.example.workers.dev` |
+play online with no setup. Real builds need its
+address; see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## How the computer opponent works
 

@@ -1,0 +1,41 @@
+# Setting up and deploying
+
+Nothing here has been run against a real Cloudflare account yet, only locally and as a dry run.
+
+## Server
+
+You need a Cloudflare account; the free plan is enough to start.
+
+1. `cd apps/server`, then `npx wrangler login`.
+2. `npx wrangler d1 create chess`. Put the id it prints in `wrangler.jsonc`, replacing the zeros.
+3. `npm run migrate` creates the tables and the city list.
+4. `npm run deploy` prints the server's address.
+5. Open `<address>/config`. It lists which sign-in methods are on.
+
+Each sign-in method stays hidden in the app until its secrets are set, with
+`npx wrangler secret put NAME`:
+
+| Secret | Needed for | Meaning |
+|---|---|---|
+| `RESEND_API_KEY` | Email codes | Key from resend.com, after verifying a domain you own |
+| `EMAIL_FROM` | Email codes | Sender, such as `Chess <codes@example.com>` |
+| `GOOGLE_CLIENT_ID` | Google | A "Web application" OAuth client |
+| `GOOGLE_CLIENT_SECRET` | Google | Its secret. The redirect address is `<address>/auth/google/callback` |
+
+Never set `DEV_LOGIN` in production: it prints sign-in codes in the log. For local secrets use
+`apps/server/.dev.vars`, and don't commit it.
+
+Time limits are the `vars` in `wrangler.jsonc`. To undo a release, run `npx wrangler rollback`. It
+does not undo database migrations.
+
+## App
+
+1. Choose a permanent package name and set `android.package` (and `ios.bundleIdentifier`) in
+   `apps/mobile/app.json`. It can't be changed after the first store upload.
+2. Put the server's address in both places in `apps/mobile/eas.json`.
+3. `cd apps/mobile`, `npx eas-cli login`, then `npx eas-cli build -p android --profile preview` for an
+   APK to install directly, or `--profile production` for the Play Store.
+
+| Variable | Where | Meaning |
+|---|---|---|
+| `EXPO_PUBLIC_SERVER_URL` | `eas.json` | Server address. It is public, so never put a secret in an `EXPO_PUBLIC_` variable |

@@ -1,0 +1,39 @@
+# Release checklist and known limits
+
+**State: ready for a private test, not for the public.**
+
+## Before testing with friends
+
+- [ ] Deploy the server and build a preview APK ([DEPLOY.md](DEPLOY.md))
+- [ ] Play an online game between two phones, one on mobile data
+- [ ] Try airplane mode, the Maximum level, the location button and sharing an invitation
+
+## Before a public release
+
+- [ ] **Decide on Stockfish's licence.** It is GPL-3.0. Either publish this app's source under a
+      compatible licence, or replace the engine. App Store terms are widely seen as conflicting with
+      the GPL. Get legal advice if unsure.
+- [ ] Choose the app's name and permanent package name
+- [ ] Finish and publish the [privacy policy](PRIVACY-POLICY.md), and link it in the app
+- [ ] Fill in the Play Store data safety form: email, approximate location, game history
+- [ ] Put up a web page where people can ask for account deletion. The app has the button, but the Play Store also asks for a link
+- [ ] Add a way to report offensive usernames, and a blocked-word list
+- [ ] For iPhone: test it, and add Sign in with Apple if Google sign-in stays
+- [ ] Set up crash reporting and a billing alert
+
+## Known limits
+
+- Two friends with several accounts could still fake ratings, and someone could use an engine.
+- Online games have no clock. A player who stays connected but doesn't move can stall for 24 hours.
+- Past games are listed but can't be replayed.
+- Difficulty names have not been compared with human ratings.
+- A room's code opens an invitation page, not the installed app, until the app is linked to a domain.
+- `npm audit` reports 7 issues, 2 of them high. The high ones are in a library that `react-native-svg` uses to read
+  CSS in SVG files, which this app doesn't do. The others are in Expo's build tools. The suggested
+  fix would downgrade both, so wait for their updates.
+
+## Left out on purpose
+
+AI coach, learning journeys, opponent personalities, daily challenges, Chess Detective, social sharing
+and tournaments. Computer play takes any rules and any engine, and ratings are stored per mode, so
+these can be added without rewriting what's here.
