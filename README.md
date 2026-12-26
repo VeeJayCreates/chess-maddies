@@ -6,7 +6,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 
 | Phase | State |
 |---|---|
-| 2. Board, rules, offline computer play | Built; needs a check on a real phone |
+| 2. Board, rules, offline computer play | Done; airplane mode and Maximum level still to check on a phone |
 | 3. Two players on one device | Not started |
 | 4. Online play | Not started |
 | 5. Accounts, ratings, leaderboard | Not started |
@@ -44,6 +44,14 @@ the app. Everything it needs is inside `engine.html`. After changing the `stockf
 
 Easier levels limit Stockfish's depth and sometimes choose a weaker move on purpose. The settings
 are in `apps/mobile/src/engine/levels.ts`. They have not been measured against human ratings.
+
+Checked on an Android 14 phone through Expo Go (26 December 2026):
+
+| Measure | Result |
+|---|---|
+| Engine start | 2.4 to 2.7 s |
+| Casual replies | 119 to 179 ms (6 moves) |
+| Club player replies | 147 to 259 ms (12 moves, after the first) |
 
 ## Licences
 
