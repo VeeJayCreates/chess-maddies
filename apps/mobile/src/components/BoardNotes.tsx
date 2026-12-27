@@ -29,6 +29,25 @@ export function BoardStars({ width, height, spot, stars }: Props & { stars: read
   );
 }
 
+/**
+ * Stars on squares that hold a piece, drawn over the pieces so nothing hides them.
+ * They are kept inside the picture, even on the far row.
+ */
+export function PieceStars({ width, height, stars }: Pick<Props, 'width' | 'height'> & { stars: readonly { square: string; x: number; y: number; size: number }[] }) {
+  return (
+    <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+      {stars.map(({ square, x, y, size }) => {
+        const r = size / 2 + 1;
+        return (
+          <G key={square} transform={`translate(${Math.min(width - r, Math.max(r, x))} ${Math.max(r, y)}) scale(${size / 20})`}>
+            <Path d={STAR} fill="#FFD24A" stroke="#3B2503" strokeWidth={2.4} strokeLinejoin="round" />
+          </G>
+        );
+      })}
+    </Svg>
+  );
+}
+
 /** Arrows from one square to another, over the pieces. */
 export function BoardArrows({ width, height, spot, arrows }: Props & { arrows: readonly Arrow[] }) {
   return (

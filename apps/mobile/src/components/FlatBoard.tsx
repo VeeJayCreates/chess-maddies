@@ -5,7 +5,7 @@ import type { TrackedPiece } from '../game/track-pieces';
 import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
-import { BoardArrows, BoardStars } from './BoardNotes';
+import { BoardArrows, BoardStars, PieceStars } from './BoardNotes';
 import { MateEffect, useFall } from './Mate';
 import { PieceIcon } from './PieceIcon';
 import { PromotionPicker } from './PromotionPicker';
@@ -86,6 +86,8 @@ export function FlatBoard(props: BoardProps) {
     const { col, row } = squareToCell(square, side, size);
     return { x: (col + 0.5) * cell, y: (row + 0.5) * cell, cell };
   };
+  const starred = (props.stars ?? []).filter((s) => snapshot.pieces[s]);
+  const openStars = (props.stars ?? []).filter((s) => !snapshot.pieces[s]);
   const squares: string[] = [];
   for (let row = 0; row < size.ranks; row++) {
     for (let col = 0; col < size.files; col++) squares.push(cellToSquare(col, row, side, size)!);
@@ -118,6 +120,7 @@ export function FlatBoard(props: BoardProps) {
               style={{ width: cell, height: cell, backgroundColor: isLight ? boardTheme.light : boardTheme.dark }}
             >
               {isMarked && <View style={[StyleSheet.absoluteFill, { backgroundColor: boardTheme.highlight }]} />}
+              {starred.includes(square) && <View style={[StyleSheet.absoluteFill, styles.starred]} />}
               {square === snapshot.checkSquare && <View style={[StyleSheet.absoluteFill, styles.check]} />}
               {hover === square && isTarget && (
                 <View style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: '#fff' }]} />
@@ -129,7 +132,7 @@ export function FlatBoard(props: BoardProps) {
         })}
       </View>
 
-      {props.stars && <BoardStars width={width} height={height} spot={spot} stars={props.stars} />}
+      {openStars.length > 0 && <BoardStars width={width} height={height} spot={spot} stars={openStars} />}
 
       {pieces.map((p) => (
         <MovingPiece
@@ -169,6 +172,18 @@ export function FlatBoard(props: BoardProps) {
         })}
       </View>
 
+      {starred.length > 0 && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 4 }]} pointerEvents="none">
+          <PieceStars
+            width={width}
+            height={height}
+            stars={starred.map((square) => {
+              const { x, y } = spot(square);
+              return { square, x: x + cell * 0.3, y: y - cell * 0.3, size: cell * 0.4 };
+            })}
+          />
+        </View>
+      )}
       {props.arrows && <BoardArrows width={width} height={height} spot={spot} arrows={props.arrows} />}
 
       {props.mated && (
@@ -273,6 +288,7 @@ const MovingPiece = memo(function MovingPiece({ piece, cell, side, size, theme, 
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  starred: { backgroundColor: 'rgba(255,210,74,0.75)', borderWidth: 2, borderColor: '#FFF0B8' },
   check: { backgroundColor: 'rgba(222,58,44,0.72)' },
   rank: { position: 'absolute', left: 2, top: 1, fontSize: 10, fontFamily: font.bold },
   file: { position: 'absolute', right: 3, bottom: 1, fontSize: 10, fontFamily: font.bold },

@@ -10,7 +10,7 @@ import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
 import { AIM, makeProjection, nearestTarget, squareSpot, type Projection, type Target } from './board3d-geometry';
-import { BoardArrows, BoardStars } from './BoardNotes';
+import { BoardArrows, BoardStars, PieceStars } from './BoardNotes';
 import { MateEffect, useFall } from './Mate';
 import { PromotionPicker } from './PromotionPicker';
 import { Text } from './Text';
@@ -133,6 +133,8 @@ export function Board3D(props: BoardProps) {
   }
   const marked = new Set([snapshot.lastMove?.from, snapshot.lastMove?.to].filter((s) => s !== undefined));
   const check = snapshot.checkSquare;
+  const starred = (props.stars ?? []).filter((s) => snapshot.pieces[s]);
+  const openStars = (props.stars ?? []).filter((s) => !snapshot.pieces[s]);
   const edge = view.cellWidth(size.ranks) * 0.16;
 
   return (
@@ -168,6 +170,7 @@ export function Board3D(props: BoardProps) {
         {selected && (
           <Polygon points={outline(selected)} fill={boardTheme.glow} fillOpacity={0.5} stroke={boardTheme.glow} strokeWidth={2} />
         )}
+        {starred.map((square) => <Polygon key={`star-${square}`} points={outline(square)} fill="#FFD24A" fillOpacity={0.75} stroke="#FFF0B8" strokeWidth={2} />)}
         {check && <Polygon points={outline(check)} fill="url(#check)" />}
         {hover && targets.has(hover) && <Polygon points={outline(hover)} fill="#fff" fillOpacity={0.28} stroke="#fff" strokeWidth={2.5} />}
         {[...targets].map((square) => {
@@ -181,7 +184,7 @@ export function Board3D(props: BoardProps) {
           );
         })}
       </Svg>
-      {props.stars && <BoardStars width={width} height={height} spot={spot} stars={props.stars} />}
+      {openStars.length > 0 && <BoardStars width={width} height={height} spot={spot} stars={openStars} />}
 
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {gone.map((p) => (
@@ -202,6 +205,17 @@ export function Board3D(props: BoardProps) {
         ))}
       </View>
 
+      {starred.length > 0 && (
+        <PieceStars
+          width={width}
+          height={height}
+          stars={starred.map((square) => {
+            const { x, y, cell } = spot(square);
+            // Just over the piece's head: it is aimed at by its middle.
+            return { square, x, y: y - cell * (AIM[snapshot.pieces[square]!.type] * 2 + 0.42), size: cell * 0.62 };
+          })}
+        />
+      )}
       {props.arrows && <BoardArrows width={width} height={height} spot={spot} arrows={props.arrows} />}
       {props.mated && <MateEffect at={spot(props.mated.square)} size={spot(props.mated.square).cell} won={props.mated.won} />}
 
