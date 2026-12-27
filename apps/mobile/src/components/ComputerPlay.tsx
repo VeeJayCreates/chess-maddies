@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComputerGame, Engine } from '../game/computer-game';
 import { resultText } from '../game/result-text';
+import { openReview } from '../learn/open-review';
 import { usePoints, type Earned } from '../points/PointsProvider';
 import { store } from '../storage/storage';
 import type { BoardSize } from './board-geometry';
@@ -40,12 +41,13 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
   // A finished game that was reopened has already been counted.
   const counted = useRef(over);
   useEffect(() => {
-    if (over && !counted.current) {
+    if (over && !counted.current && state.hinted) setEarned({ points: 0, hinted: true });
+    else if (over && !counted.current) {
       const moves = snapshot.moves.map((m) => m.uci);
       setEarned(finishedComputerGame({ mode, level: level.id, you: playerColor, moves }, snapshot.result));
     } else if (!over) setEarned(null);
     counted.current = over;
-  }, [over, snapshot, mode, level.id, playerColor, finishedComputerGame]);
+  }, [over, snapshot, state.hinted, mode, level.id, playerColor, finishedComputerGame]);
 
   const playersTurn = !over && snapshot.turn === playerColor;
 
@@ -72,6 +74,7 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
         {...(size ? { size } : {})}
         result={resultText(snapshot.result, playerColor)}
         earned={earned}
+        arrows={state.hint ? [state.hint] : undefined}
         again={<Button kind="primary" label="Play again" onPress={() => game.restart()} />}
         notice={
           state.engineError && (
@@ -90,6 +93,25 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
           onPress={() => game.switchColor()}
         />
         <ToolButton
+          label={state.hinting ? 'Thinking…' : 'Hint'}
+          icon="hint"
+          on={state.hint !== null}
+          disabled={!playersTurn || state.hinting}
+          onPress={() => {
+            if (state.hinted) void game.showHint();
+            else {
+              setAsk({
+                title: 'Use hints?',
+                message: "Take as many as you like, but this game won't earn points.",
+                action: 'Show a hint',
+                onConfirm: () => void game.showHint(),
+              });
+            }
+          }}
+        />
+        {over && mode === 'standard' ? (
+          <ToolButton label="Review" icon="review" on accessibilityLabel="Review this game" onPress={() => openReview(game.save().game, playerColor)} />
+        ) : <ToolButton
           label="Restart"
           icon="restart"
           disabled={over || snapshot.moves.length === 0}
@@ -101,7 +123,7 @@ export function ComputerPlay<Level extends { id: number; name: string }>(props: 
               onConfirm: () => game.restart(),
             })
           }
-        />
+        />}
         <ToolButton
           danger
           label="Resign"

@@ -11,6 +11,9 @@
 | Online play | Real connections to a local server: joining, illegal and out-of-turn moves, draws, lost connections, rematches, flooding |
 | Accounts and ratings | Sign-in, attempt limits, rated-game rules, leaderboards, deletion. Google and Brevo were stand-ins |
 | Points | Earned amounts, the daily limit, made-up and repeated games refused. In a browser with a local server: a guest's online win, then signing in, then a computer win |
+| Lessons | Every step can be finished by legal moves, and wrong moves are refused |
+| Puzzles | Each has legal moves and the promised result. Every mate has exactly one right first move, worked out without the engine |
+| Hints and review | With the real engine: a losing move, a queen given away and a missed checkmate are all caught. In a browser: a hint, a lost game and its review |
 | 3D board | Every square and piece can be tapped, from both sides, at both sizes; checked by calculation and by playing |
 | Sounds | Rules for which sound plays; in a browser, each one was confirmed to start. Vibration can't be checked there |
 | Screens | Played through in a browser, online play with two separate players; also at 360 by 640 |
@@ -36,7 +39,7 @@
 - Accounts, ratings and leaderboards on the live server, as no sign-in method is set up there yet
 - Real email and real Google sign-in
 - Two physical phones, mobile data, and switching between Wi-Fi and mobile data
-- On a phone: the checkmate animation, the new check and checkmate sounds and vibration, points, the
+- On a phone: lessons, puzzles, hints and game review (including how long a review takes), the checkmate animation, the new check and checkmate sounds and vibration, points, the
   location button and sharing an invitation
 - iPhone, slower phones, airplane mode, the Maximum level on a phone, and screen readers
 - An installed build. Only Expo Go was used

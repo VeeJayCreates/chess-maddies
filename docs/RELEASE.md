@@ -38,6 +38,6 @@
 
 ## Left out on purpose
 
-AI coach, learning journeys, opponent personalities, daily challenges, Chess Detective, social sharing
+AI coach, opponent personalities, daily challenges, Chess Detective, social sharing
 and tournaments. Computer play takes any rules and any engine, and ratings are stored per mode, so
 these can be added without rewriting what's here.

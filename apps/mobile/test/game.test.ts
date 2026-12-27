@@ -68,6 +68,29 @@ describe('game against the computer', () => {
     expect(game.getState()).toMatchObject({ playerColor: 'w', snapshot: { moves: [], result: { over: false } } });
     expect(game.save().playerColor).toBe('w');
   });
+  it('gives hints, forgets them after a move, and remembers they were used', async () => {
+    const { engine, game } = start();
+    const asking = game.showHint();
+    expect(game.getState()).toMatchObject({ hinting: true, hinted: false });
+    await engine.reply('d2d4');
+    await asking;
+    expect(game.getState()).toMatchObject({ hint: { from: 'd2', to: 'd4' }, hinting: false, hinted: true, thinking: false });
+    game.playerMove({ from: 'e2', to: 'e4' });
+    expect(game.getState()).toMatchObject({ hint: null, hinted: true, thinking: true });
+    const back = ComputerGame.restore(STANDARD_RULES, JSON.parse(JSON.stringify(game.save())))!;
+    expect(back.getState().hinted).toBe(true);
+    game.restart();
+    expect(game.getState().hinted).toBe(false);
+  });
+  it('drops a hint that arrives after you have moved', async () => {
+    const { engine, game } = start();
+    const asking = game.showHint();
+    expect(game.playerMove({ from: 'e2', to: 'e4' })).toBe(true);
+    await asking;
+    expect(game.getState()).toMatchObject({ hint: null, hinting: false, hinted: false, thinking: true });
+    await engine.reply('e7e5');
+    expect(game.getState().snapshot.moves).toHaveLength(2);
+  });
   it('ignores a late reply after a restart', async () => {
     const { engine, game } = start();
     game.playerMove({ from: 'e2', to: 'e4' });

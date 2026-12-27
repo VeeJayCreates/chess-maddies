@@ -1,4 +1,4 @@
-import { otherColor, parseRoomCode, RATED_MIN_PLIES, RATED_PAIR_LIMIT, type Color, type RoomView } from '@chess/core';
+import { otherColor, parseRoomCode, RATED_MIN_PLIES, RATED_PAIR_LIMIT, STANDARD_START_FEN, type Color, type RoomView } from '@chess/core';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Share, StyleSheet } from 'react-native';
@@ -8,6 +8,7 @@ import { Banner, GameTable } from '../../components/GameTable';
 import { Message } from '../../components/Message';
 import { Text } from '../../components/Text';
 import { resultText } from '../../game/result-text';
+import { openReview } from '../../learn/open-review';
 import { SERVER_URL } from '../../online/config';
 import { OnlineGame } from '../../online/online-game';
 import { getPlayerKey } from '../../online/player-key';
@@ -129,6 +130,15 @@ function Room({ game, code }: { game: OnlineGame; code: string }) {
           disabled={over || room.drawOffered || room.drawOffer !== null || connection !== 'online'}
           onPress={() => game.draw('offer')}
         />
+        {over && (
+          <ToolButton
+            label="Review"
+            icon="review"
+            on
+            accessibilityLabel="Review this game"
+            onPress={() => openReview({ version: 1, startFen: STANDARD_START_FEN, moves: snapshot.moves.map((m) => m.uci), declared: null }, you)}
+          />
+        )}
         <ToolButton
           danger
           label="Resign"

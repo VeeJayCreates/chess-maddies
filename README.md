@@ -11,6 +11,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 | 4. Online play | Live; not yet tried between two phones |
 | 5. Accounts, ratings, leaderboard | Done locally; Google and email sign-in need your own keys |
 | 6. Mini Chess | Done; not yet tried on a phone |
+| Learning: lessons, puzzles, hints, game review | Done; not yet tried on a phone |
 | 7. Hardening and release | Done locally; what's left needs you, see the release checklist |
 
 ## Documents
@@ -29,6 +30,7 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 - `apps/mobile`: the Expo app.
   - `src/app`: screens (Expo Router)
   - `src/engine`: Stockfish connection and difficulty levels
+  - `src/learn`: lessons, puzzles and game review
   - `src/online`: connection to the server
   - `src/game`: game modes, and piece tracking for animation
   - `src/sound`: sounds and vibration
@@ -90,6 +92,26 @@ Checked on an Android 14 phone through Expo Go (26 December 2026):
 | Casual replies | 119 to 179 ms (6 moves) |
 | Club player replies | 147 to 259 ms (12 moves, after the first) |
 
+## Learning
+
+All of it runs on the phone, with no server and nothing to pay for.
+
+- **Lessons** (`src/learn/lessons.ts`): fifteen short lessons played on the board. Tests check that every step can be done.
+- **Puzzles** (`src/learn/puzzles.json`): made by us from Stockfish playing itself, so there is no licence to follow.
+  To make more, collect some, then pick the best:
+
+  ```
+  MAKE_PUZZLES=raw.jsonl MINUTES=10 npx vitest run make-puzzles
+  PICK_PUZZLES=raw.jsonl npx vitest run make-puzzles
+  ```
+
+  Picking numbers the puzzles afresh, so people's solved ticks would then point at different ones.
+- **Hints**: the computer's own best move. A game where one was used earns no points.
+- **Game review**: checks every move of a finished standard game and marks the ones that cost the most.
+  The limits are in `src/learn/review.ts`.
+
+Lessons and puzzles don't earn points, because their answers are inside the app.
+
 ## Mini Chess
 
 Gardner's 5 by 5 chess: normal pieces, single-step pawns, no castling or en passant. Stockfish can't
@@ -115,7 +137,7 @@ opponent who left.
 
 ## Points, accounts and leaderboards
 
-Every finished game against the computer or online earns points, signed in or not
+Every finished game against the computer or online earns points, signed in or not, unless a hint was used
 (`packages/chess-core/src/points.ts`):
 
 | Game | Win | Draw |

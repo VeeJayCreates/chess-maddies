@@ -2,6 +2,7 @@ import { otherColor, type Color, type GameSnapshot, type MoveInput } from '@ches
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { MATE } from '../game/sounds';
+import type { Arrow } from '../learn/lessons';
 import { usePoints, type Earned } from '../points/PointsProvider';
 import { useGameSounds } from '../sound/use-game-sounds';
 import { useSettings } from '../storage/SettingsProvider';
@@ -39,6 +40,7 @@ interface Props {
   /** Extra <Banner>s, shown under the players. */
   notice?: ReactNode;
   size?: BoardSize;
+  arrows?: readonly Arrow[] | undefined;
   /** The <ToolButton>s below the game. */
   children: ReactNode;
 }
@@ -100,6 +102,7 @@ export function GameTable(props: Props) {
               <MateShake on={mated !== null}>
               <Board
                 mated={mated}
+                arrows={props.arrows}
                 width={boardWidth}
                 snapshot={snapshot}
                 side={side}
@@ -163,7 +166,7 @@ function Result({ title, detail, earned, snapshot, theme, children }: { title: s
         <Text style={styles.detail}>{detail}</Text>
         {earned && (
           <Text style={styles.detail} maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>
-            <Text style={styles.earned}>{earned.points > 0 ? `+${earned.points} points` : earned.limited ? 'Daily limit' : 'No points'}</Text>
+            <Text style={styles.earned}>{earned.points > 0 ? `+${earned.points} points` : earned.hinted ? 'Hints used' : earned.limited ? 'Daily limit' : 'No points'}</Text>
             {` · ${total.toLocaleString()} total`}
           </Text>
         )}

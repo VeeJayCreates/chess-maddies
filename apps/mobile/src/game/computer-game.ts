@@ -28,6 +28,8 @@ export interface Rules<Level extends { id: number }> {
   create(): Game;
   restore(saved: SavedGame): Game | null;
   level(id: number): Level;
+  /** How hard to think when giving a hint. */
+  hintLevel: Level;
 }
 
 export interface ComputerGameState {
@@ -38,12 +40,18 @@ export interface ComputerGameState {
   engineError: string | null;
   /** Choosing the other colour starts again, so it's only offered when no game would be lost. */
   canSwitch: boolean;
+  /** A suggested move, until the next move is made. */
+  hint: { from: string; to: string } | null;
+  hinting: boolean;
+  /** A hint has been used at any point in this game. */
+  hinted: boolean;
 }
 
 export interface SavedComputerGame {
   playerColor: Color;
   levelId: number;
   game: SavedGame;
+  hinted?: boolean;
 }
 
 export interface Engine<Level> {
@@ -63,6 +71,9 @@ export class ComputerGame<Level extends { id: number }> {
   private engine: Engine<Level> | null = null;
   private thinking = false;
   private engineError: string | null = null;
+  private hint: ComputerGameState['hint'] = null;
+  private hinting = false;
+  private hinted = false;
   /** Bumped whenever a pending engine reply should no longer count. */
   private turnId = 0;
   private state: ComputerGameState;
@@ -85,11 +96,14 @@ export class ComputerGame<Level extends { id: number }> {
   static restore<L extends { id: number }>(rules: Rules<L>, saved: SavedComputerGame): ComputerGame<L> | null {
     const game = rules.restore(saved?.game);
     if (!game || (saved.playerColor !== 'w' && saved.playerColor !== 'b')) return null;
-    return new ComputerGame(rules, saved.playerColor, rules.level(saved.levelId).id, game);
+    const restored = new ComputerGame(rules, saved.playerColor, rules.level(saved.levelId).id, game);
+    restored.hinted = saved.hinted === true;
+    restored.state = restored.build();
+    return restored;
   }
 
   save(): SavedComputerGame {
-    return { playerColor: this.playerColor, levelId: this.levelId, game: this.game.save() };
+    return { playerColor: this.playerColor, levelId: this.levelId, game: this.game.save(), hinted: this.hinted };
   }
 
   subscribe = (listener: () => void) => {
@@ -120,9 +134,36 @@ export class ComputerGame<Level extends { id: number }> {
 
   playerMove(move: MoveInput): boolean {
     if (!this.isPlayersTurn() || !this.game.move(move)) return false;
+    this.stopEngine();
     this.emit();
     this.askEngine();
     return true;
+  }
+
+  /** Asks the engine what it would play for you. */
+  async showHint(): Promise<void> {
+    if (!this.engine || this.hinting || this.hint || !this.isPlayersTurn()) return;
+    const id = ++this.turnId;
+    this.hinting = true;
+    this.engineError = null;
+    this.emit();
+    try {
+      const uci = await this.engine.bestMove({
+        startFen: this.game.initialFen,
+        moves: this.game.uciMoves,
+        legalMoves: this.game.legalUciMoves(),
+        level: this.rules.hintLevel,
+      });
+      if (id !== this.turnId) return;
+      this.hint = { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+      this.hinted = true;
+    } catch (e) {
+      if (id !== this.turnId || e instanceof SearchCancelled) return;
+      console.warn('Hint failed:', e);
+      this.engineError = 'The hint could not be worked out.';
+    }
+    this.hinting = false;
+    this.emit();
   }
 
   /** Starts a new game with the other colour. */
@@ -143,12 +184,14 @@ export class ComputerGame<Level extends { id: number }> {
   restart(): void {
     this.stopEngine();
     this.game = this.rules.create();
+    this.hinted = false;
     this.emit();
     this.askEngine();
   }
 
   retryEngine(): void {
-    this.askEngine();
+    if (this.isPlayersTurn()) void this.showHint();
+    else this.askEngine();
   }
 
   private isPlayersTurn() {
@@ -164,6 +207,8 @@ export class ComputerGame<Level extends { id: number }> {
     this.turnId++;
     this.thinking = false;
     this.engineError = null;
+    this.hint = null;
+    this.hinting = false;
     this.engine?.cancel();
   }
 
@@ -206,6 +251,9 @@ export class ComputerGame<Level extends { id: number }> {
       thinking: this.thinking,
       engineError: this.engineError,
       canSwitch: this.canSwitch(),
+      hint: this.hint,
+      hinting: this.hinting,
+      hinted: this.hinted,
     };
   }
 

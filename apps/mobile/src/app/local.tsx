@@ -5,6 +5,7 @@ import { ConfirmDialog, type Confirmation } from '../components/ConfirmDialog';
 import { GameTable } from '../components/GameTable';
 import { LocalGame, type SavedLocalGame } from '../game/local-game';
 import { resultText } from '../game/result-text';
+import { openReview } from '../learn/open-review';
 import { KEYS, load, store } from '../storage/storage';
 
 const NAME: Record<Color, string> = { w: 'White', b: 'Black' };
@@ -95,7 +96,9 @@ function Play({ game }: { game: LocalGame }) {
             })
           }
         />
-        <ToolButton
+        {over ? (
+          <ToolButton label="Review" icon="review" on accessibilityLabel="Review this game" onPress={() => openReview(game.save().game, null)} />
+        ) : <ToolButton
           label="Restart"
           icon="restart"
           disabled={over || snapshot.moves.length === 0}
@@ -110,7 +113,7 @@ function Play({ game }: { game: LocalGame }) {
               },
             })
           }
-        />
+        />}
         <ToolButton
           danger
           label="Resign"

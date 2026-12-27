@@ -30,4 +30,5 @@ export const KEYS = {
   me: 'me.v1',
   points: 'points.v1',
   learn: 'learn.v1',
+  review: 'review.v1',
 } as const;

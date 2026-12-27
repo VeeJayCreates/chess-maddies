@@ -31,6 +31,9 @@ export const LEVELS: readonly EngineLevel[] = [
   { id: 8, name: 'Maximum', blurb: 'Full Stockfish strength', skill: 20, depth: 22, moveTimeMs: 2000 },
 ];
 
+/** Full strength, but quick enough to wait for. */
+export const HINT_LEVEL: EngineLevel = { id: 0, name: 'Hint', blurb: '', skill: 20, depth: 14, moveTimeMs: 1000 };
+
 export const DEFAULT_LEVEL = 3;
 
 export const levelById = (id: number): EngineLevel =>

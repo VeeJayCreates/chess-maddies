@@ -72,6 +72,7 @@ export default function RootLayout() {
           <Stack.Screen name="learn/[id]" options={{ title: '', gestureEnabled: false }} />
           <Stack.Screen name="puzzles/index" options={{ title: 'Puzzles' }} />
           <Stack.Screen name="puzzles/[set]" options={{ title: '', gestureEnabled: false }} />
+          <Stack.Screen name="review" options={{ title: 'Review' }} />
           <Stack.Screen name="account" options={{ title: 'Your account' }} />
           <Stack.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
           <Stack.Screen name="sign-in" options={{ title: '' }} />

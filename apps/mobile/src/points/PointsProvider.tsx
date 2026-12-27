@@ -11,6 +11,8 @@ export interface Earned {
   points: number;
   /** The daily limit for computer games took some or all of it. */
   limited?: boolean;
+  /** Games with hints don't count. */
+  hinted?: boolean;
 }
 
 interface PointsValue {
