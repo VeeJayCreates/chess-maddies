@@ -1,5 +1,6 @@
 import type { Color, GameSnapshot, MoveInput, Piece } from '@chess/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Arrow } from '../learn/lessons';
 import { trackPieces, type TrackedPiece } from '../game/track-pieces';
 import { feedback } from '../sound/feedback';
 import type { BoardTheme, PieceTheme } from '../theme/board-themes';
@@ -20,6 +21,9 @@ export interface BoardProps {
   size?: BoardSize;
   /** The square of a king that has just been checkmated. */
   mated?: { square: string; won: boolean } | null;
+  /** Squares with a star to collect. */
+  stars?: readonly string[] | undefined;
+  arrows?: readonly Arrow[] | undefined;
 }
 
 /** Choosing and moving pieces, whichever way the board is drawn. */
@@ -86,10 +90,11 @@ export function useBoardPlay(props: BoardProps) {
 
 const NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' } as const;
 
-export function squareLabel(square: string, piece: Piece | undefined, target: boolean, check: boolean) {
+export function squareLabel(square: string, piece: Piece | undefined, target: boolean, check: boolean, star = false) {
   const parts = [square];
   if (piece) parts.push(`${piece.color === 'w' ? 'white' : 'black'} ${NAMES[piece.type]}`);
   if (check) parts.push('in check');
+  if (star) parts.push('star');
   if (target) parts.push(piece ? 'can capture' : 'can move here');
   return parts.join(', ');
 }

@@ -217,7 +217,7 @@ export class StandardGame {
   }
 }
 
-function toPlayed(m: Move): PlayedMove {
+export function toPlayed(m: Move): PlayedMove {
   const out: PlayedMove = {
     from: m.from,
     to: m.to,
@@ -228,5 +228,6 @@ function toPlayed(m: Move): PlayedMove {
   };
   if (m.promotion) out.promotion = m.promotion as PromotionPiece;
   if (m.captured) out.captured = m.captured;
+  if (m.isEnPassant()) out.enPassant = true;
   return out;
 }

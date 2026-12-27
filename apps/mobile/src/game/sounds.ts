@@ -17,12 +17,18 @@ export function moveSound(before: Position, after: Position, player: Color | nul
   // The server refused a move, and the piece goes back.
   if (added < 0) return 'move';
   const { san, color } = after.moves.at(-1)!;
+  const sound = sanSound(san);
+  return sound === 'move' && player && color !== player ? 'opponent' : sound;
+}
+
+/** The sound of one move, from how it's written. */
+export function sanSound(san: string): SoundName {
   if (san.endsWith('#')) return 'checkmate';
   if (san.endsWith('+')) return 'check';
   if (san.includes('=')) return 'promote';
   if (san.startsWith('O-O')) return 'castle';
   if (san.includes('x')) return 'capture';
-  return player && color !== player ? 'opponent' : 'move';
+  return 'move';
 }
 
 export function resultSound(before: Position, after: Position, player: Color | null): SoundName | null {

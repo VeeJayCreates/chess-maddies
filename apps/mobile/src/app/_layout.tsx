@@ -68,6 +68,8 @@ export default function RootLayout() {
           <Stack.Screen name="online/[code]" options={{ title: 'Online game', gestureEnabled: false }} />
           <Stack.Screen name="join/[code]" options={{ title: 'Invitation' }} />
           <Stack.Screen name="local" options={{ title: 'Two players', gestureEnabled: false }} />
+          <Stack.Screen name="learn/index" options={{ title: 'Learn chess' }} />
+          <Stack.Screen name="learn/[id]" options={{ title: '', gestureEnabled: false }} />
           <Stack.Screen name="account" options={{ title: 'Your account' }} />
           <Stack.Screen name="leaderboard" options={{ title: 'Leaderboard' }} />
           <Stack.Screen name="sign-in" options={{ title: '' }} />

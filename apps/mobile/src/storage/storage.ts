@@ -29,4 +29,5 @@ export const KEYS = {
   onlineRoom: 'online-room.v1',
   me: 'me.v1',
   points: 'points.v1',
+  learn: 'learn.v1',
 } as const;

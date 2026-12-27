@@ -10,6 +10,7 @@ import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
 import { AIM, makeProjection, nearestTarget, squareSpot, type Projection, type Target } from './board3d-geometry';
+import { BoardArrows, BoardStars } from './BoardNotes';
 import { MateEffect, useFall } from './Mate';
 import { PromotionPicker } from './PromotionPicker';
 import { Text } from './Text';
@@ -180,6 +181,7 @@ export function Board3D(props: BoardProps) {
           );
         })}
       </Svg>
+      {props.stars && <BoardStars width={width} height={height} spot={spot} stars={props.stars} />}
 
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {gone.map((p) => (
@@ -200,6 +202,7 @@ export function Board3D(props: BoardProps) {
         ))}
       </View>
 
+      {props.arrows && <BoardArrows width={width} height={height} spot={spot} arrows={props.arrows} />}
       {props.mated && <MateEffect at={spot(props.mated.square)} size={spot(props.mated.square).cell} won={props.mated.won} />}
 
       {/* Screen readers get one plain box for each square. */}
@@ -212,7 +215,7 @@ export function Board3D(props: BoardProps) {
             pointerEvents="none"
             accessible
             accessibilityRole="button"
-            accessibilityLabel={squareLabel(square, snapshot.pieces[square], targets.has(square), square === check)}
+            accessibilityLabel={squareLabel(square, snapshot.pieces[square], targets.has(square), square === check, props.stars?.includes(square))}
             accessibilityState={{ selected: square === selected }}
             accessibilityActions={[{ name: 'activate' }]}
             onAccessibilityAction={() => tap(square, selected)}

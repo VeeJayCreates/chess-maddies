@@ -5,6 +5,7 @@ import type { TrackedPiece } from '../game/track-pieces';
 import type { PieceTheme } from '../theme/board-themes';
 import { font } from '../theme/ui';
 import { cellToSquare, squareToCell, type BoardSize } from './board-geometry';
+import { BoardArrows, BoardStars } from './BoardNotes';
 import { MateEffect, useFall } from './Mate';
 import { PieceIcon } from './PieceIcon';
 import { PromotionPicker } from './PromotionPicker';
@@ -81,6 +82,10 @@ export function FlatBoard(props: BoardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drag]);
 
+  const spot = (square: string) => {
+    const { col, row } = squareToCell(square, side, size);
+    return { x: (col + 0.5) * cell, y: (row + 0.5) * cell, cell };
+  };
   const squares: string[] = [];
   for (let row = 0; row < size.ranks; row++) {
     for (let col = 0; col < size.files; col++) squares.push(cellToSquare(col, row, side, size)!);
@@ -106,7 +111,7 @@ export function FlatBoard(props: BoardProps) {
               testID={`square-${square}`}
               accessible
               accessibilityRole="button"
-              accessibilityLabel={squareLabel(square, piece, isTarget, square === snapshot.checkSquare)}
+              accessibilityLabel={squareLabel(square, piece, isTarget, square === snapshot.checkSquare, props.stars?.includes(square))}
               accessibilityState={{ selected: square === selected }}
               accessibilityActions={[{ name: 'activate' }]}
               onAccessibilityAction={() => tap(square, selected)}
@@ -123,6 +128,8 @@ export function FlatBoard(props: BoardProps) {
           );
         })}
       </View>
+
+      {props.stars && <BoardStars width={width} height={height} spot={spot} stars={props.stars} />}
 
       {pieces.map((p) => (
         <MovingPiece
@@ -162,9 +169,11 @@ export function FlatBoard(props: BoardProps) {
         })}
       </View>
 
+      {props.arrows && <BoardArrows width={width} height={height} spot={spot} arrows={props.arrows} />}
+
       {props.mated && (
         <MateEffect
-          at={{ x: (squareToCell(props.mated.square, side, size).col + 0.5) * cell, y: (squareToCell(props.mated.square, side, size).row + 0.5) * cell }}
+          at={spot(props.mated.square)}
           size={cell}
           won={props.mated.won}
         />

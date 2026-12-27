@@ -34,6 +34,7 @@ export interface PlayedMove extends MoveInput {
   color: Color;
   piece: PieceType;
   captured?: PieceType;
+  enPassant?: true;
 }
 
 /** Everything a screen needs to draw a position. Plain data, safe to serialise. */

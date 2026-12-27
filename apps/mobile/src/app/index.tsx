@@ -99,6 +99,7 @@ export default function Home() {
             <Mode art="local" title="Two players" detail={localWaiting ? 'Continue your game' : 'On this phone'} onPress={go('/local')} />
             <Mode art="mini" title="Mini Chess" detail={miniWaiting ? 'Continue your game' : 'A quick 5 by 5 board'} onPress={go(miniWaiting ? '/mini/game' : '/mini')} />
           </View>
+          <Link icon="learn" title="Learn chess" onPress={go('/learn')} />
           <Link icon="trophy" title="Leaderboard" onPress={go('/leaderboard')} />
         </View>
       </ScrollView>
