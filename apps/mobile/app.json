@@ -2,6 +2,7 @@
   "expo": {
     "name": "Chess Maddies",
     "slug": "chess-maddies",
+    "owner": "vishalercesss-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -60,6 +61,11 @@
       ]
     ],
     "scheme": "chess",
-    "backgroundColor": "#0E1713"
+    "backgroundColor": "#0E1713",
+    "extra": {
+      "eas": {
+        "projectId": "186e0521-23e1-41ea-a656-047d3332a6f1"
+      }
+    }
   }
 }
