@@ -99,7 +99,10 @@ export default function Home() {
             <Mode art="local" title="Two players" detail={localWaiting ? 'Continue your game' : 'On this phone'} onPress={go('/local')} />
             <Mode art="mini" title="Mini Chess" detail={miniWaiting ? 'Continue your game' : 'A quick 5 by 5 board'} onPress={go(miniWaiting ? '/mini/game' : '/mini')} />
           </View>
-          <Link icon="learn" title="Learn chess" onPress={go('/learn')} />
+          <View style={styles.row}>
+            <Link icon="learn" title="Learn" onPress={go('/learn')} />
+            <Link icon="puzzle" title="Puzzles" onPress={go('/puzzles')} />
+          </View>
           <Link icon="trophy" title="Leaderboard" onPress={go('/leaderboard')} />
         </View>
       </ScrollView>
@@ -138,7 +141,7 @@ function Mode({ art, title, detail, onPress }: { art: keyof typeof SCENE_ART; ti
 
 function Link({ icon, title, onPress }: { icon: IconName; title: string; onPress(): void }) {
   return (
-    <Press accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.link}>
+    <Press accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={[styles.link, { flex: 1 }]}>
       <View style={styles.linkRow}>
         <Icon name={icon} color={ui.accent} />
         <Text style={{ flex: 1, fontSize: 16, fontFamily: font.semi }}>{title}</Text>

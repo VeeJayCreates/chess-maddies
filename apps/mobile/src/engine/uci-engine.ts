@@ -20,12 +20,23 @@ export class SearchCancelled extends Error {
   }
 }
 
-interface Candidate {
+export interface AnalysisRequest {
+  startFen: string;
+  moves: string[];
+  depth: number;
+  moveTimeMs: number;
+  /** How many different first moves to look at. */
+  lines: number;
+}
+
+export interface Candidate {
   move: string;
+  /** For the side to move, in hundredths of a pawn. See MATE_SCORE. */
   score: number;
 }
 
-const MATE = 100_000;
+/** A forced mate in n moves scores this minus n, or minus this plus n when being mated. */
+export const MATE_SCORE = 100_000;
 
 /** Reads the move and score from an "info ... multipv N ... score ... pv ..." line. */
 export function parseCandidate(line: string): (Candidate & { rank: number }) | null {
@@ -33,7 +44,7 @@ export function parseCandidate(line: string): (Candidate & { rank: number }) | n
   const m = /^info .*?\bmultipv (\d+) .*?\bscore (cp|mate) (-?\d+) .*?\bpv (\S+)/.exec(line);
   if (!m) return null;
   const value = Number(m[3]);
-  const score = m[2] === 'cp' ? value : value > 0 ? MATE - value : -MATE - value;
+  const score = m[2] === 'cp' ? value : value > 0 ? MATE_SCORE - value : -MATE_SCORE - value;
   return { rank: Number(m[1]), move: m[4]!, score };
 }
 
@@ -93,14 +104,26 @@ export class UciEngine {
   }
 
   bestMove(request: SearchRequest): Promise<string> {
+    return this.enqueue((mine) => this.choose(request, mine));
+  }
+
+  /** The best moves at full strength, best first. Empty if there is no legal move. */
+  analyse({ startFen, moves, depth, moveTimeMs, lines }: AnalysisRequest): Promise<Candidate[]> {
+    return this.enqueue(async (mine) => {
+      const { found } = await this.search({ startFen, moves, depth, moveTimeMs, lines, skill: 20 }, mine);
+      return [...found.entries()].sort(([a], [b]) => a - b).map(([, { move, score }]) => ({ move, score }));
+    });
+  }
+
+  private enqueue<T>(work: (mine: number) => Promise<T>): Promise<T> {
     this.cancel();
     const mine = this.generation;
-    const run = this.queue.then(() => this.search(request, mine));
+    const run = this.queue.then(() => work(mine));
     this.queue = run.catch(() => undefined);
     return run;
   }
 
-  private async search(req: SearchRequest, mine: number): Promise<string> {
+  private async search(req: AnalysisRequest & { skill: number }, mine: number) {
     const check = () => {
       if (mine !== this.generation) throw new SearchCancelled();
     };
@@ -108,10 +131,9 @@ export class UciEngine {
     await this.init();
     check();
 
-    const { level } = req;
     const send = (l: string) => this.transport.send(l);
-    send(`setoption name Skill Level value ${level.skill}`);
-    send(`setoption name MultiPV value ${level.weaken?.candidates ?? 1}`);
+    send(`setoption name Skill Level value ${req.skill}`);
+    send(`setoption name MultiPV value ${req.lines}`);
     send(`position fen ${req.startFen}${req.moves.length ? ` moves ${req.moves.join(' ')}` : ''}`);
 
     const found = new Map<number, Candidate>();
@@ -119,13 +141,13 @@ export class UciEngine {
     let line: string;
     try {
       line = await this.request(
-        `go depth ${level.depth} movetime ${level.moveTimeMs}`,
+        `go depth ${req.depth} movetime ${req.moveTimeMs}`,
         (l) => {
           const c = parseCandidate(l);
           if (c) found.set(c.rank, c);
           return l.startsWith('bestmove');
         },
-        level.moveTimeMs + (this.options.graceMs ?? 10_000),
+        req.moveTimeMs + (this.options.graceMs ?? 10_000),
       );
     } catch (e) {
       // The engine may be wedged, so greet it again before the next search.
@@ -136,7 +158,15 @@ export class UciEngine {
       this.searching = false;
     }
     check();
+    return { line, found };
+  }
 
+  private async choose(req: SearchRequest, mine: number): Promise<string> {
+    const { level, startFen, moves } = req;
+    const { line, found } = await this.search(
+      { startFen, moves, depth: level.depth, moveTimeMs: level.moveTimeMs, lines: level.weaken?.candidates ?? 1, skill: level.skill },
+      mine,
+    );
     const best = line.split(' ')[1] ?? '';
     const legal = new Set(req.legalMoves);
     const picked = level.weaken
