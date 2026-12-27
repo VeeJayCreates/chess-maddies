@@ -64,7 +64,9 @@ export default function Home() {
           <Image source={SCENE_ART.hero} style={{ position: 'absolute', bottom: 0, width: heroSize, height: heroSize }} fadeDuration={250} accessible={false} />
           <LinearGradient colors={['rgba(14,23,19,0)', 'rgba(14,23,19,0.55)', ui.bg]} locations={[0, 0.6, 1]} style={styles.fade} />
           <SafeAreaView edges={['top', 'left', 'right']} style={styles.top}>
-            <Text style={styles.title} accessibilityRole="header">Chess</Text>
+            <Text style={styles.title} accessibilityRole="header" accessibilityLabel="Chess Maddies" maxFontSizeMultiplier={1.1}>
+              Chess{'\n'}<Text style={styles.titleGold}>Maddies</Text>
+            </Text>
             <Press accessibilityRole="button" accessibilityLabel={`${total} points. Leaderboard`} onPress={go('/leaderboard')} style={styles.round}>
               <View style={[styles.roundIcon, styles.points]}>
                 <Icon name="star" size={18} color={ui.accent} />
@@ -154,7 +156,8 @@ function Link({ icon, title, onPress }: { icon: IconName; title: string; onPress
 const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' },
   top: { width: '100%', maxWidth: 560, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.l, paddingTop: space.m },
-  title: { flex: 1, fontSize: 44, lineHeight: 54, fontFamily: font.display },
+  title: { flex: 1, fontSize: 30, lineHeight: 33, fontFamily: font.display },
+  titleGold: { color: ui.accentLight, fontSize: 30, lineHeight: 33, fontFamily: font.display },
   round: { borderRadius: 14 },
   roundIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(30,46,38,0.85)', borderWidth: 1, borderColor: ui.shine },
   points: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: space.m },

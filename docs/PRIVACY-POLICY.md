@@ -2,7 +2,7 @@
 
 > Draft describing what the app does today. Fill in the brackets and have it checked before publishing.
 
-**[App name]** is run by [name or company]. Contact: [email].
+**Chess Maddies** is run by [name or company]. Contact: [email].
 
 **Playing offline** collects nothing. Games, points and settings stay on your phone. If you sign in, the
 moves of games you won or drew against the computer are sent to our server to add up your points.

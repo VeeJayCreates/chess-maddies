@@ -47,8 +47,8 @@ export async function sendCode(request: Request, env: Env): Promise<Response> {
 }
 
 async function sendEmail(env: Env, to: string, code: string) {
-  // The sender looks like "Chess <codes@example.com>".
-  const [, name, address] = /^(.*?)\s*<(.+)>$/.exec(env.EMAIL_FROM!) ?? [null, 'Chess', env.EMAIL_FROM!];
+  // The sender looks like "Chess Maddies <codes@example.com>".
+  const [, name, address] = /^(.*?)\s*<(.+)>$/.exec(env.EMAIL_FROM!) ?? [null, 'Chess Maddies', env.EMAIL_FROM!];
   const res = await fetch(env.BREVO_URL ?? 'https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'api-key': env.BREVO_API_KEY!, 'content-type': 'application/json' },
@@ -56,7 +56,7 @@ async function sendEmail(env: Env, to: string, code: string) {
     body: JSON.stringify({
       sender: { name, email: address },
       to: [{ email: to }],
-      subject: `${code} is your chess sign-in code`,
+      subject: `${code} is your Chess Maddies sign-in code`,
       textContent: `Your sign-in code is ${code}. It works for 10 minutes.\n\nIf you didn't ask for it, you can ignore this email.`,
     }),
   }).catch((e: Error) => e);

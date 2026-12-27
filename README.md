@@ -1,4 +1,4 @@
-# Chess
+# Chess Maddies
 
 A lightweight chess app for Android and iOS. Offline play runs entirely on the device.
 
@@ -169,5 +169,6 @@ around it, roughly 110 to 220 km in each direction.
 
 ## Licences
 
-Stockfish is GPL-3.0, which affects how this app can be distributed. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Settle this before any public release.
+This project is licensed under [GPL-3.0](LICENSE), as it includes Stockfish. The work of others is
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The app links to this code under
+Settings, Licences, so the code here must match each version that is released.

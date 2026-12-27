@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Chess",
-    "slug": "chess",
+    "name": "Chess Maddies",
+    "slug": "chess-maddies",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1F4A3A",
+        "backgroundColor": "#03201A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -52,7 +52,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 180,
+          "imageWidth": 170,
           "backgroundColor": "#0E1713"
         }
       ]
