@@ -72,7 +72,7 @@ function PuzzleView({ puzzle, task, progress, step, nextLabel, onNext }: {
 
   const [heading, text] =
     status === 'solved' ? ['Solved', move?.san.endsWith('#') ? 'Checkmate!' : 'That wins material, whatever the reply.']
-    : status === 'wrong' ? ['Not that one', hint ? 'Look at the piece with the star.' : "There's something better. Look for checks and captures first."]
+    : status === 'wrong' ? ['Not that one', hint === 2 ? 'Follow the green arrow.' : hint === 1 ? 'Move the piece with the star.' : "There's something better. Look for checks and captures first."]
     : status === 'right' || status === 'replying' ? ['Good move', 'Now find the next one.']
     : [`${side} to move`, task];
 
