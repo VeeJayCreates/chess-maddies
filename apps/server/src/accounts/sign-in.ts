@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import { fail, hash, json, randomHex, readBody } from '../http';
 import { startSession, userFor } from './users';
+import { returnPage } from './return-page';
 
 const MINUTE = 60_000;
 const CODE_MS = 10 * MINUTE;
@@ -124,7 +125,7 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
   if (!saved?.return_to) return fail('bad-request', 400);
   const goBack = (key: string, value: string) => {
     const target = `${saved.return_to}${saved.return_to!.includes('?') ? '&' : '?'}${key}=${value}`;
-    return new Response(null, { status: 302, headers: { location: target, 'referrer-policy': 'no-referrer' } });
+    return returnPage(target, key === 'ticket');
   };
   const code = url.searchParams.get('code');
   if (!code) return goBack('error', 'cancelled');

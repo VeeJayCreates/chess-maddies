@@ -98,7 +98,8 @@ describe('accounts, ratings and leaderboards', () => {
       const state = new URL((await start('chess://sign-in')).headers.get('location')!).searchParams.get('state')!;
       const callback = `/auth/google/callback?state=${state}&code=${encodeURIComponent(JSON.stringify(who))}`;
       const res = await server.call('GET', callback, undefined, undefined, '9.9.9.3');
-      return { callback, back: new URL(res.headers.get('location')!) };
+      const link = /<a href="([^"]+)"/.exec(await res.text())![1]!.replace(/&amp;/g, '&');
+      return { callback, back: new URL(link) };
     };
 
     it('signs in through Google and reaches the same account as the same email', async () => {

@@ -13,9 +13,28 @@ export async function signInWithGoogle(server: string): Promise<Result<{ token: 
   const challenge = await digestStringAsync(CryptoDigestAlgorithm.SHA256, verifier);
   const back = Linking.createURL('/sign-in', { scheme: 'chess' }).replace('chess:///', 'chess://');
   const url = `${server}/auth/google?challenge=${challenge}&return=${encodeURIComponent(back)}`;
-  const result = await WebBrowser.openAuthSessionAsync(url, back);
-  if (result.type !== 'success') return null;
-  const ticket = Linking.parse(result.url).queryParams?.ticket;
-  if (typeof ticket !== 'string') return result.url.includes('cancelled') ? null : { ok: false, error: 'bad-code' };
+  const returned = await openAndReturn(url, back);
+  if (!returned) return null;
+  const ticket = Linking.parse(returned).queryParams?.ticket;
+  if (typeof ticket !== 'string') return returned.includes('cancelled') ? null : { ok: false, error: 'bad-code' };
   return new AccountApi(server).redeemTicket(ticket, verifier);
+}
+
+/**
+ * On Android the app can come to the front just before the link that opened it arrives, which looks
+ * the same as closing the browser. So wait a moment for the link before giving up.
+ */
+async function openAndReturn(url: string, back: string): Promise<string | null> {
+  let arrived: (link: string) => void;
+  const link = new Promise<string>((resolve) => (arrived = resolve));
+  const listener = Linking.addEventListener('url', (event) => {
+    if (event.url.startsWith(back)) arrived(event.url);
+  });
+  try {
+    const result = await WebBrowser.openAuthSessionAsync(url, back);
+    if (result.type === 'success') return result.url;
+    return await Promise.race([link, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
+  } finally {
+    listener.remove();
+  }
 }
