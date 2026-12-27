@@ -179,7 +179,7 @@ export function FlatBoard(props: BoardProps) {
             height={height}
             stars={starred.map((square) => {
               const { x, y } = spot(square);
-              return { square, x: x + cell * 0.3, y: y - cell * 0.3, size: cell * 0.4 };
+              return { square, x: x + cell * 0.33, y: y - cell * 0.33, size: cell * 0.3 };
             })}
           />
         </View>

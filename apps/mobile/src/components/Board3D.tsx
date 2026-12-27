@@ -212,7 +212,7 @@ export function Board3D(props: BoardProps) {
           stars={starred.map((square) => {
             const { x, y, cell } = spot(square);
             // Just over the piece's head: it is aimed at by its middle.
-            return { square, x, y: y - cell * (AIM[snapshot.pieces[square]!.type] * 2 + 0.42), size: cell * 0.62 };
+            return { square, x, y: y - cell * (AIM[snapshot.pieces[square]!.type] * 2 + 0.3), size: cell * 0.38 };
           })}
         />
       )}
