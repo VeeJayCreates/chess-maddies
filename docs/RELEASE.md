@@ -16,7 +16,8 @@
       GPL, so get legal advice before an iPhone release.
 - [ ] Put the server on your own domain. The address is built into the app, so changing it later means an update
 - [x] Choose the app's name
-- [ ] Choose the permanent package name, and check nobody else uses "Chess Maddies"
+- [x] Choose the permanent package name: `com.chessmaddies.app`
+- [ ] Check nobody else uses "Chess Maddies"
 - [ ] Finish and publish the [privacy policy](PRIVACY-POLICY.md), and link it in the app
 - [ ] Fill in the Play Store data safety form: email, approximate location, game history
 - [ ] Put up a web page where people can ask for account deletion. The app has the button, but the Play Store also asks for a link
