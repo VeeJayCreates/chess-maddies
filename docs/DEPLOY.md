@@ -27,6 +27,11 @@ Each sign-in method stays hidden in the app until its secrets are set, with
 | `GOOGLE_CLIENT_ID` | Google | A "Web application" OAuth client |
 | `GOOGLE_CLIENT_SECRET` | Google | Its secret. The redirect address is `<address>/auth/google/callback` |
 
+The installed Android app uses Android's own account picker instead of the browser. For that, the same
+Google project also needs an "Android" OAuth client for each certificate the app is signed with: package
+`com.chessmaddies.app` and the certificate's SHA-1. The Play Store signs the app again with its own
+certificate, so add that one too before release (Play Console, App signing). No key goes in the code.
+
 Google sign-in only returns to the installed app. To test it in Expo Go against the live server, deploy
 with the phone's exact address. The next ordinary `npm run deploy` removes it again:
 

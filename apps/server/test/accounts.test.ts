@@ -1,5 +1,5 @@
 import { DAILY_COMPUTER_POINTS, type GameRecord, type LeaderboardEntry, type Me } from '@chess/core';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { createServer } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LiveServer, newKey, type TestClient } from './live-server';
@@ -22,8 +22,13 @@ UPDATE users SET points = 2500 WHERE id = 'far';
 UPDATE users SET points = 2800 WHERE id = 'hidden';`;
 
 describe('accounts, ratings and leaderboards', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   // Stands in for Google. The "code" it's given is the identity to return.
   const google = createServer((req, res) => {
+    if (req.url === '/keys') {
+      res.end(JSON.stringify({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' }] }));
+      return;
+    }
     let body = '';
     req.on('data', (d) => (body += d));
     req.on('end', () => {
@@ -47,6 +52,7 @@ describe('accounts, ratings and leaderboards', () => {
     const { port } = google.address() as { port: number };
     server = new LiveServer({
       DEV_LOGIN: 1, GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'secret', GOOGLE_TOKEN_URL: `http://127.0.0.1:${port}/token`,
+      GOOGLE_KEYS_URL: `http://127.0.0.1:${port}/keys`,
     });
     await server.migrate(CROWD);
     await server.start();
@@ -113,6 +119,41 @@ describe('accounts, ratings and leaderboards', () => {
       expect((await server.call('GET', callback, undefined, undefined, '9.9.9.3')).status).toBe(400);
       const stolen = (await throughGoogle({ sub: 'g1', email: 'ann@example.com', email_verified: true })).back.searchParams.get('ticket');
       expect((await redeem('someone-else', stolen)).status).toBe(400);
+    });
+
+    const idToken = (change: object = {}, key = privateKey, head: object = { alg: 'RS256', kid: 'k1' }) => {
+      const claims = { iss: 'https://accounts.google.com', aud: 'client', exp: Math.floor(Date.now() / 1000) + 60, sub: 'g1', email: 'ann@example.com', email_verified: true, ...change };
+      const text = [head, claims].map((part) => Buffer.from(JSON.stringify(part)).toString('base64url')).join('.');
+      return `${text}.${sign('RSA-SHA256', Buffer.from(text), key).toString('base64url')}`;
+    };
+    const fromApp = (token: unknown, ip = '9.9.9.5') => server.call('POST', '/auth/google/app', undefined, { idToken: token }, ip);
+
+    it("signs in with a token from Android's account picker", async () => {
+      expect(await (await server.call('GET', '/config')).json()).toMatchObject({ google: true, googleClientId: 'client' });
+      const res = await fromApp(idToken());
+      expect(res.status).toBe(200);
+      const { token } = (await res.json()) as { token: string };
+      expect((await me(token)).username).toBe((await me(ann)).username);
+    });
+
+    it('refuses picker tokens that are forged, expired, or made for another app', async () => {
+      const stranger = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+      const [head, , signature] = idToken().split('.');
+      const altered = Buffer.from(JSON.stringify({ aud: 'client', email: 'ben@example.com' })).toString('base64url');
+      const bad: [string, unknown][] = [
+        ['another key', idToken({}, stranger)],
+        ['unknown key id', idToken({}, privateKey, { alg: 'RS256', kid: 'k2' })],
+        ['no algorithm', `${idToken({}, privateKey, { alg: 'none', kid: 'k1' }).split('.').slice(0, 2).join('.')}.`],
+        ['altered', `${head}.${altered}.${signature}`],
+        ['expired', idToken({ exp: Math.floor(Date.now() / 1000) - 5 })],
+        ['no expiry', idToken({ exp: undefined })],
+        ['another app', idToken({ aud: 'other-app' })],
+        ['another issuer', idToken({ iss: 'https://evil.example' })],
+        ['unverified email', idToken({ email_verified: false })],
+        ['nonsense', 'x.y.z'],
+        ['not text', 5],
+      ];
+      for (const [what, token] of bad) expect((await fromApp(token, '9.9.9.6')).status, what).toBe(400);
     });
 
     it('rejects unverified Google emails, tokens for other apps, and unknown return addresses', async () => {

@@ -1,7 +1,8 @@
 import type { Env } from '../env';
 import { fail, hash, json, randomHex, readBody } from '../http';
-import { startSession, userFor } from './users';
+import { personFrom, readIdToken, verifyIdToken } from './google-token';
 import { returnPage } from './return-page';
+import { startSession, userFor } from './users';
 
 const MINUTE = 60_000;
 const CODE_MS = 10 * MINUTE;
@@ -140,21 +141,13 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
       grant_type: 'authorization_code',
     }),
   });
+  // This token came straight from Google over HTTPS, so its signature adds nothing (OpenID Connect 3.1.3.7).
   const claims = res.ok ? readIdToken(((await res.json()) as { id_token?: string }).id_token) : null;
-  const email = cleanEmail(claims?.email);
-  if (
-    !claims ||
-    !email ||
-    claims.email_verified !== true ||
-    claims.aud !== env.GOOGLE_CLIENT_ID ||
-    !['https://accounts.google.com', 'accounts.google.com'].includes(String(claims.iss)) ||
-    Number(claims.exp) * 1000 < Date.now() ||
-    typeof claims.sub !== 'string'
-  ) {
-    return goBack('error', 'failed');
-  }
+  const person = personFrom(claims, env.GOOGLE_CLIENT_ID!);
+  const email = cleanEmail(person?.email);
+  if (!person || !email) return goBack('error', 'failed');
   const ticket = randomHex(32);
-  const userId = await userFor(env, { email, googleSub: claims.sub });
+  const userId = await userFor(env, { email, googleSub: person.googleSub });
   await saveSecret(env, 'ticket', ticket, saved.challenge, 2 * MINUTE, { userId });
   return goBack('ticket', ticket);
 }
@@ -167,14 +160,15 @@ export async function redeemTicket(request: Request, env: Env): Promise<Response
   return json({ token: await startSession(env, saved.user_id) });
 }
 
-/** The token came straight from Google over HTTPS, so its signature adds nothing (OpenID Connect 3.1.3.7). */
-function readIdToken(token: string | undefined): Record<string, unknown> | null {
-  try {
-    const part = token!.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0))));
-  } catch {
-    return null;
-  }
+/** Android's own account picker gives the app a token from Google, with no browser involved. */
+export async function googleFromApp(request: Request, env: Env): Promise<Response> {
+  if (!googleReady(env)) return fail('not-available', 503);
+  const token = (await readBody(request, 5000))?.idToken;
+  if (typeof token !== 'string') return fail('bad-request', 400);
+  const person = personFrom(await verifyIdToken(token, env), env.GOOGLE_CLIENT_ID!);
+  const email = cleanEmail(person?.email);
+  if (!person || !email) return fail('google-failed', 400);
+  return json({ token: await startSession(env, await userFor(env, { email, googleSub: person.googleSub })) });
 }
 
 async function saveSecret(

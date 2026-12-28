@@ -24,4 +24,5 @@ export interface Env {
   BREVO_URL?: string;
   GOOGLE_AUTH_URL?: string;
   GOOGLE_TOKEN_URL?: string;
+  GOOGLE_KEYS_URL?: string;
 }

@@ -3,7 +3,7 @@ import { fail, json } from '../http';
 import { leaderboard, nearestCity, searchCities, setCity } from './leaderboard';
 import { addComputerGame, claimGuestPoints } from './points';
 import { changeProfile, deleteAccount, listGames, signOut } from './profile';
-import { emailReady, finishGoogle, googleReady, redeemTicket, sendCode, startGoogle, verifyCode } from './sign-in';
+import { emailReady, finishGoogle, googleFromApp, googleReady, redeemTicket, sendCode, startGoogle, verifyCode } from './sign-in';
 import { describeUser, signedInUser, type User } from './users';
 
 /**
@@ -13,6 +13,7 @@ import { describeUser, signedInUser, type User } from './users';
  * GET    /auth/google            ?challenge&return    opens Google in the browser
  * GET    /auth/google/callback
  * POST   /auth/ticket            { ticket, verifier } -> { token }
+ * POST   /auth/google/app        { idToken }          -> { token }, from Android's account picker
  * GET    /cities?q=              POST /cities/nearest { lat, lon }
  * Signed in:
  * GET | PATCH | DELETE /me       PUT | DELETE /me/city     GET /me/games?before=
@@ -21,12 +22,13 @@ import { describeUser, signedInUser, type User } from './users';
  * POST   /auth/sign-out          GET /leaderboard?scope=nearby|country|world
  */
 const OPEN: Record<string, (request: Request, env: Env) => Promise<Response> | Response> = {
-  'GET /config': (_, env) => json({ email: emailReady(env), google: googleReady(env) }),
+  'GET /config': (_, env) => json({ email: emailReady(env), google: googleReady(env), ...(googleReady(env) && { googleClientId: env.GOOGLE_CLIENT_ID }) }),
   'POST /auth/email': sendCode,
   'POST /auth/email/verify': verifyCode,
   'GET /auth/google': startGoogle,
   'GET /auth/google/callback': finishGoogle,
   'POST /auth/ticket': redeemTicket,
+  'POST /auth/google/app': googleFromApp,
   'GET /cities': searchCities,
   'POST /cities/nearest': nearestCity,
 };

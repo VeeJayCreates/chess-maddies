@@ -80,6 +80,7 @@ export type AccountError =
   | 'bad-request'
   | 'bad-email'
   | 'bad-code'
+  | 'google-failed'
   | 'wait'
   | 'busy'
   | 'not-available'

@@ -58,7 +58,7 @@ export function SignInForm({ reason }: { reason: string }) {
     });
   const google = () =>
     run(async () => {
-      const result = await signInWithGoogle(SERVER_URL!);
+      const result = await signInWithGoogle(SERVER_URL!, methods?.googleClientId);
       if (!result) return null;
       return result.ok ? finish(result.data.token) : ACCOUNT_ERROR[result.error];
     });

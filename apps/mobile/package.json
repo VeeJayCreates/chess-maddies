@@ -8,6 +8,7 @@
     "@expo-google-fonts/figtree": "^0.4.1",
     "@expo-google-fonts/gloock": "^0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-google-signin/google-signin": "17.0.0",
     "expo": "~58.1.5",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
@@ -48,5 +49,14 @@
     "build:licences": "node scripts/build-licences.mjs",
     "build:engine": "node scripts/build-engine-page.mjs"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "exclude": [
+          "@react-native-google-signin/google-signin"
+        ]
+      }
+    }
+  }
 }

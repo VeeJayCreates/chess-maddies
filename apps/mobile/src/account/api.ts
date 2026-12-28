@@ -5,6 +5,7 @@ export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 export interface SignInMethods {
   email: boolean;
   google: boolean;
+  googleClientId?: string;
 }
 
 const TIMEOUT_MS = 12_000;
@@ -20,6 +21,7 @@ export class AccountApi {
   sendCode = (email: string) => this.call('POST', '/auth/email', { email });
   verifyCode = (email: string, code: string) => this.call<{ token: string }>('POST', '/auth/email/verify', { email, code });
   redeemTicket = (ticket: string, verifier: string) => this.call<{ token: string }>('POST', '/auth/ticket', { ticket, verifier });
+  googleToken = (idToken: string) => this.call<{ token: string }>('POST', '/auth/google/app', { idToken });
   signOut = () => this.call('POST', '/auth/sign-out', {});
   me = () => this.call<Me>('GET', '/me');
   update = (change: { username?: string; avatar?: string }) => this.call<Me>('PATCH', '/me', change);
@@ -64,6 +66,7 @@ export const ACCOUNT_ERROR: Record<ApiError, string> = {
   'bad-request': 'Something went wrong. Update the app and try again.',
   'bad-email': "That doesn't look like an email address.",
   'bad-code': "That code isn't right, or it has expired. Check it or ask for a new one.",
+  'google-failed': "Google sign-in didn't work. Check your phone's date and time, then try again.",
   wait: 'A code was sent recently. Check your email, or wait a minute before asking again.',
   busy: 'The server is busy. Wait a minute and try again.',
   'not-available': "Signing in isn't set up on this server yet.",
