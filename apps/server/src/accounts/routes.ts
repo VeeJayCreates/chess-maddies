@@ -1,6 +1,7 @@
 import type { Env } from '../env';
 import { fail, json } from '../http';
 import { leaderboard, nearestCity, searchCities, setCity } from './leaderboard';
+import { reportName } from './names';
 import { addComputerGame, claimGuestPoints } from './points';
 import { changeProfile, deleteAccount, listGames, signOut } from './profile';
 import { emailReady, finishGoogle, googleFromApp, googleReady, redeemTicket, sendCode, startGoogle, verifyCode } from './sign-in';
@@ -19,6 +20,7 @@ import { describeUser, signedInUser, type User } from './users';
  * GET | PATCH | DELETE /me       PUT | DELETE /me/city     GET /me/games?before=
  * POST   /me/claim               { key }              add points earned on this phone before signing in
  * POST   /me/computer-games      a ComputerGameRecord -> { points, me }
+ * POST   /reports               { name }             report an offensive name
  * POST   /auth/sign-out          GET /leaderboard?scope=nearby|country|world
  */
 const OPEN: Record<string, (request: Request, env: Env) => Promise<Response> | Response> = {
@@ -41,6 +43,7 @@ const SIGNED_IN: Record<string, (request: Request, env: Env, user: User) => Prom
   'GET /me/games': listGames,
   'POST /me/claim': claimGuestPoints,
   'POST /me/computer-games': addComputerGame,
+  'POST /reports': reportName,
   'POST /auth/sign-out': signOut,
   'GET /leaderboard': leaderboard,
 };

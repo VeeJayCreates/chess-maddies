@@ -1,6 +1,7 @@
 import { AVATAR, USERNAME, type Color, type EndReason, type GameRecord } from '@chess/core';
 import type { Env } from '../env';
 import { fail, hash, json, readBody } from '../http';
+import { nameAllowed } from './names';
 import { ownerOfUser } from './points';
 import { describeUser, type User } from './users';
 
@@ -10,6 +11,7 @@ export async function changeProfile(request: Request, env: Env, user: User): Pro
   const avatar = body?.avatar ?? user.avatar;
   if (!body || typeof avatar !== 'string' || !AVATAR.test(avatar)) return fail('bad-request', 400);
   if (typeof username !== 'string' || !USERNAME.test(username)) return fail('username-invalid', 400);
+  if (username !== user.username && !nameAllowed(username)) return fail('username-blocked', 400);
   const saved = await env.DB.prepare('UPDATE OR IGNORE users SET username = ?, avatar = ? WHERE id = ?')
     .bind(username, avatar, user.id)
     .run();

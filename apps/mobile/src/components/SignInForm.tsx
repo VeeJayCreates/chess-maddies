@@ -4,6 +4,7 @@ import { useAccount } from '../account/AccountProvider';
 import { ACCOUNT_ERROR, type SignInMethods } from '../account/api';
 import { signInWithGoogle } from '../account/google-sign-in';
 import { SERVER_URL } from '../online/config';
+import { InfoLink } from './InfoLink';
 import { Card, Heading } from './Screen';
 import { Text } from './Text';
 import { font, space, ui } from '../theme/ui';
@@ -100,6 +101,11 @@ export function SignInForm({ reason }: { reason: string }) {
         </>
       )}
       {methods && !methods.email && !methods.google && <Text style={styles.text}>{ACCOUNT_ERROR['not-available']}</Text>}
+      {(methods?.google || methods?.email) && (
+        <Text style={styles.small}>
+          By signing in you agree to the <InfoLink page="terms">terms</InfoLink> and <InfoLink page="privacy">privacy policy</InfoLink>.
+        </Text>
+      )}
       {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
     </Card>
   );
@@ -107,5 +113,6 @@ export function SignInForm({ reason }: { reason: string }) {
 
 const styles = StyleSheet.create({
   text: { color: ui.muted, fontSize: 15, lineHeight: 21 },
+  small: { color: ui.muted, fontSize: 13, lineHeight: 20 },
   error: { color: ui.danger, fontSize: 14, lineHeight: 20 },
 });

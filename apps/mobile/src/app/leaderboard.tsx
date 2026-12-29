@@ -1,11 +1,12 @@
 import { ONLINE_WIN_POINTS, type City, type LeaderboardEntry, type LeaderboardScope } from '@chess/core';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAccount } from '../account/AccountProvider';
 import { ACCOUNT_ERROR } from '../account/api';
 import { roughLocation } from '../account/rough-location';
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
+import { ConfirmDialog, type Confirmation } from '../components/ConfirmDialog';
 import { ChoiceRow } from '../components/ChoiceRow';
 import { Field } from '../components/Field';
 import { SignInForm } from '../components/SignInForm';
@@ -146,19 +147,35 @@ function Ranking({ onMove }: { onMove(): void }) {
     else setError(ACCOUNT_ERROR[result.error]);
   };
 
+  const [ask, setAsk] = useState<Confirmation | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const report = (name: string) =>
+    setAsk({
+      title: `Report ${name}?`,
+      message: 'Report this name if it is offensive or pretends to be someone else. It is replaced once several players have reported it.',
+      action: 'Report',
+      cancel: 'Cancel',
+      onConfirm: async () => {
+        const result = await api!.reportName(name);
+        setNote(result.ok ? 'Thank you. The name has been reported.' : ACCOUNT_ERROR[result.error]);
+      },
+    });
+
   const mine = entries?.find((e) => e.you);
   return (
+    <>
     <FlatList
       data={entries ?? []}
       keyExtractor={(e) => String(e.rank)}
       contentContainerStyle={styles.page}
       onRefresh={refresh}
       refreshing={refreshing}
-      renderItem={({ item }) => <Row entry={item} />}
+      renderItem={({ item }) => <Row entry={item} onReport={() => report(item.name)} />}
       ListHeaderComponent={
         <View style={{ gap: space.m }}>
           <ChoiceRow<LeaderboardScope> choices={SCOPES} value={scope} onChange={setScope} label="Area" />
           {error && <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>}
+          {note && <Text style={styles.text} accessibilityLiveRegion="polite">{note}</Text>}
           {mine && <Text style={styles.text}>You are number {mine.rank} of {entries!.length}.</Text>}
           {entries && !mine && (
             <Text style={styles.text}>
@@ -167,6 +184,7 @@ function Ranking({ onMove }: { onMove(): void }) {
                 : `You'll appear here once you earn points. Beat the computer for up to 80, or a friend online for ${ONLINE_WIN_POINTS}.`}
             </Text>
           )}
+          {entries?.some((e) => !e.you) && <Text style={styles.text}>Tap a player to report an offensive name.</Text>}
           {entries?.length === 0 && <Text style={styles.text}>Nobody is listed here yet.</Text>}
         </View>
       }
@@ -177,12 +195,17 @@ function Ranking({ onMove }: { onMove(): void }) {
         </View>
       }
     />
+    <ConfirmDialog ask={ask} onClose={() => setAsk(null)} />
+    </>
   );
 }
 
-function Row({ entry: e }: { entry: LeaderboardEntry }) {
+function Row({ entry: e, onReport }: { entry: LeaderboardEntry; onReport(): void }) {
   return (
-    <View
+    <Pressable
+      disabled={e.you}
+      onPress={onReport}
+      accessibilityHint={e.you ? undefined : 'Report this name'}
       style={[styles.entry, e.you && { borderColor: ui.accent }]}
       accessible
       accessibilityLabel={`Number ${e.rank}, ${e.name}${e.you ? ', you' : ''}, ${e.points} points${e.rating === null ? '' : `, rating ${e.rating}`}`}
@@ -194,7 +217,7 @@ function Row({ entry: e }: { entry: LeaderboardEntry }) {
         {e.rating !== null && <Text style={styles.small}>Rating {e.rating}</Text>}
       </View>
       <Text style={styles.points}>{e.points.toLocaleString()} <Text style={styles.small}>pts</Text></Text>
-    </View>
+    </Pressable>
   );
 }
 

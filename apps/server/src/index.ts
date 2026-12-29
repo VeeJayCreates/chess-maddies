@@ -9,6 +9,7 @@ import { accountRoute, cleanUp } from './accounts/routes';
 import { signedInUser, statsOf } from './accounts/users';
 import type { Env } from './env';
 import { CORS, fail, hash, json, readBody } from './http';
+import { infoPage } from './info-pages';
 import { invitePage } from './invite-page';
 import type { Account } from './room';
 
@@ -19,6 +20,7 @@ export { GameRoom } from './game-room';
  * POST /rooms/:code/join   { key }        -> 200 { code }
  * GET  /rooms/:code/socket                   WebSocket
  * GET  /j/:code                              invitation page
+ * GET  /privacy, /terms, /delete-account     pages Google Play asks for
  * Creating and joining accept a signed-in player's token. Everything else is in accounts/routes.ts.
  */
 export default {
@@ -31,6 +33,8 @@ export default {
       const code = parseRoomCode(rawCode);
       return code ? invitePage(code) : fail('not-found', 404);
     }
+    const page = request.method === 'GET' && rawCode === undefined && infoPage(area ?? '');
+    if (page) return page;
     const visitor = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     if (!(await env.LIMITER.limit({ key: visitor })).success) return fail('busy', 429);
 

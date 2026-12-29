@@ -20,7 +20,8 @@ A lightweight chess app for Android and iOS. Offline play runs entirely on the d
 - [Testing report](docs/TESTING.md)
 - [Monthly cost estimate](docs/COSTS.md)
 - [Release checklist and known limits](docs/RELEASE.md)
-- [Privacy policy draft](docs/PRIVACY-POLICY.md)
+- [Privacy policy](docs/PRIVACY-POLICY.md)
+- [Play Store listing and graphics](docs/play-store/LISTING.md)
 
 ## Layout
 
@@ -166,6 +167,12 @@ The leaderboard ranks by points. It only shows people who joined it by choosing 
 stored. "Use my approximate location" rounds the position to about 10 km on the phone, and the server
 uses it once to suggest the nearest city. "Nearby" means your one-degree map square and the ones
 around it, roughly 110 to 220 km in each direction.
+
+## Names
+
+Offensive names are refused, and players can report one from the leaderboard. Once three different players
+have reported a name it is replaced with a random one, so nobody has to watch a queue
+(`apps/server/src/accounts/names.ts`).
 
 ## Licences
 

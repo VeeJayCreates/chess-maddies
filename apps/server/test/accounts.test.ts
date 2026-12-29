@@ -312,6 +312,23 @@ describe('accounts, ratings and leaderboards', () => {
     expect((await server.call('GET', '/leaderboard?scope=nearby', cat)).status).toBe(409);
   });
 
+  it('refuses offensive names, and replaces one that three different players report', async () => {
+    const refused = await server.call('PATCH', '/me', cat, { username: 'b1tch' });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: 'username-blocked' });
+
+    const reporter = await server.signIn('reporter@example.com');
+    const report = async (token: string, name: string) => (await server.post('/reports', { name }, token)).status;
+    expect((await server.call('PATCH', '/me', cat, { username: 'RudeName' })).status).toBe(200);
+    expect(await report(cat, 'RudeName')).toBe(404); // not your own
+    expect(await report(ann, 'NobodyHere')).toBe(404);
+    expect((await server.post('/reports', { name: 'RudeName' })).status).toBe(401);
+    for (const token of [ann, ann, ann, ben]) expect(await report(token, 'rudename')).toBe(200);
+    expect((await me(cat)).username).toBe('RudeName'); // one player reporting again and again isn't enough
+    expect(await report(reporter, 'RudeName')).toBe(200);
+    expect((await me(cat)).username).toMatch(/^Player\d{6}$/);
+  });
+
   it('deletes an account, leaving opponents their games', async () => {
     const count = (await games(ben)).games.length;
     expect((await server.call('DELETE', '/me', ann)).status).toBe(200);

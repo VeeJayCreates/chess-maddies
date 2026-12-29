@@ -5,11 +5,13 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Board } from '../components/Board';
 import { Button } from '../components/Button';
 import { ChoiceRow } from '../components/ChoiceRow';
+import { openInfo } from '../components/InfoLink';
 import { PieceArt } from '../components/PieceArt';
 import { Press } from '../components/Press';
 import { Card, Heading, Screen } from '../components/Screen';
 import { SwitchRow } from '../components/Switch';
 import { Text } from '../components/Text';
+import { SERVER_URL } from '../online/config';
 import { feedback } from '../sound/feedback';
 import { useSettings } from '../storage/SettingsProvider';
 import { BOARD_THEMES, PIECE_THEMES } from '../theme/board-themes';
@@ -90,6 +92,7 @@ export default function SettingsScreen() {
             }}
           />
         </Card>
+        {SERVER_URL && <Button label="Privacy policy" icon="document" onPress={() => openInfo('privacy')} />}
         <Button label="Licences" icon="document" onPress={() => router.push('/licences')} />
       </ScrollView>
     </Screen>

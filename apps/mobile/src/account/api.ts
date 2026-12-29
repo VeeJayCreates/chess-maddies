@@ -34,6 +34,7 @@ export class AccountApi {
   /** Moves the points this phone earned online as a guest into the account. */
   claimPoints = (key: string) => this.call<Me>('POST', '/me/claim', { key });
   addComputerGame = (game: ComputerGameRecord) => this.call<{ points: number; me: Me }>('POST', '/me/computer-games', game);
+  reportName = (name: string) => this.call('POST', '/reports', { name });
   leaveLeaderboards = () => this.call<Me>('DELETE', '/me/city');
   leaderboard = (scope: LeaderboardScope) =>
     this.call<{ entries: LeaderboardEntry[] }>('GET', `/leaderboard?scope=${scope}`);
@@ -72,6 +73,7 @@ export const ACCOUNT_ERROR: Record<ApiError, string> = {
   'not-available': "Signing in isn't set up on this server yet.",
   'username-invalid': 'Use 3 to 20 letters, numbers or underscores.',
   'username-taken': 'Someone already has that name.',
+  'username-blocked': "That name isn't allowed. Choose another.",
   'no-city': 'Choose a city first.',
   'not-found': 'Nothing found.',
   offline: "Can't reach the server. Check your connection and try again.",

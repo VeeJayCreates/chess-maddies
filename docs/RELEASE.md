@@ -5,7 +5,7 @@
 ## Before testing with friends
 
 - [x] Deploy the server
-- [ ] Build a preview APK ([DEPLOY.md](DEPLOY.md))
+- [x] Build a preview APK ([DEPLOY.md](DEPLOY.md))
 - [ ] Play an online game between two phones, one on mobile data
 - [ ] Try airplane mode, the Maximum level, the location button and sharing an invitation
 
@@ -17,11 +17,11 @@
 - [ ] Put the server on your own domain. The address is built into the app, so changing it later means an update
 - [x] Choose the app's name
 - [x] Choose the permanent package name: `com.chessmaddies.app`
-- [ ] Check nobody else uses "Chess Maddies"
-- [ ] Finish and publish the [privacy policy](PRIVACY-POLICY.md), and link it in the app
-- [ ] Fill in the Play Store data safety form: email, approximate location, game history
-- [ ] Put up a web page where people can ask for account deletion. The app has the button, but the Play Store also asks for a link
-- [ ] Add a way to report offensive usernames, and a blocked-word list
+- [x] Check nobody else uses "Chess Maddies": no other app or site found on 29 December 2026. This isn't a trademark search
+- [ ] Publish the [privacy policy](PRIVACY-POLICY.md), terms and deletion page by deploying the server. The app links to them
+- [ ] Fill in Play Console from [the listing and answers](play-store/LISTING.md)
+- [ ] Run the closed test Google requires: 12 people for 14 days
+- [x] Add a way to report offensive usernames, and a blocked-word list
 - [ ] For iPhone: test it, and add Sign in with Apple if Google sign-in stays
 - [ ] Set up crash reporting and a billing alert
 

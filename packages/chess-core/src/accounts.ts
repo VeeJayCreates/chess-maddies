@@ -86,5 +86,6 @@ export type AccountError =
   | 'not-available'
   | 'username-invalid'
   | 'username-taken'
+  | 'username-blocked'
   | 'no-city'
   | 'not-found';

@@ -1,6 +1,7 @@
 import { START_RATING, type City, type Me, type RatingMode, type Stats } from '@chess/core';
 import type { Env } from '../env';
 import { hash, randomHex } from '../http';
+import { randomName } from './names';
 
 const SESSION_MS = 180 * 24 * 60 * 60 * 1000;
 
@@ -53,12 +54,12 @@ export async function userFor(env: Env, who: { email: string; googleSub?: string
     const found = await find();
     if (found) return found;
     const id = randomHex(12);
-    const digits = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, '0');
+    const name = randomName();
     // Does nothing if the name, or the email in a simultaneous sign-in, was just taken; then look again.
     await env.DB.prepare(
       'INSERT OR IGNORE INTO users (id, username, avatar, email, google_sub, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     )
-      .bind(id, `Player${digits}`, `n${Number(digits) % 6}`, who.email, sub, Date.now())
+      .bind(id, name, `n${Number(name.slice(-6)) % 6}`, who.email, sub, Date.now())
       .run();
   }
   throw new Error('Could not create an account');
